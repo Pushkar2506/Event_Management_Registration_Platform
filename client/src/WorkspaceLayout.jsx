@@ -5,10 +5,11 @@ import { WorkspaceBrand } from './WorkspaceBrand.jsx';
 
 function pageTitleForPath(pathname) {
   if (pathname === '/events/new') return 'Create Event';
+  if (pathname.endsWith('/manage')) return 'Manage Event';
   if (pathname.endsWith('/builder')) return 'Landing Page Builder';
   if (pathname.endsWith('/form')) return 'Registration Form Builder';
   if (pathname.endsWith('/tickets')) return 'Tickets & Capacity';
-  if (pathname.endsWith('/edit')) return 'Edit Event Draft';
+  if (pathname.endsWith('/edit')) return 'Edit Event';
   return 'Dashboard Overview';
 }
 

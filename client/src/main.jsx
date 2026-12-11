@@ -5,6 +5,7 @@ import { AuthPage } from './AuthPage.jsx';
 import { ConnectionStatus } from './ConnectionStatus.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
+import { EventManagePage } from './events/EventManagePage.jsx';
 import { FormBuilder } from './forms/FormBuilder.jsx';
 import { LandingPage } from './LandingPage.jsx';
 import { LandingPageBuilder } from './landingPages/LandingPageBuilder.jsx';
@@ -92,6 +93,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/new" element={<EventEditor organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/:id/edit" element={<EditEventPage organization={account.organization} onUnauthorized={signOut} />} />
+          <Route path="/events/:id/manage" element={<EventManagePage onUnauthorized={signOut} />} />
           <Route path="/events/:id/builder" element={<LandingPageBuilder onUnauthorized={signOut} />} />
           <Route path="/events/:id/form" element={<FormBuilder onUnauthorized={signOut} />} />
           <Route path="/events/:id/tickets" element={<TicketManager onUnauthorized={signOut} />} />

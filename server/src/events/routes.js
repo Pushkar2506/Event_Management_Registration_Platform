@@ -6,6 +6,7 @@ import { maxImageSize, normalizeImage } from '../images.js';
 import { acceptsSameOrigin } from '../request.js';
 import { createFormFieldsRouter } from '../formFields/routes.js';
 import { createLandingPageRouter } from '../landingPages/routes.js';
+import { createManageRouter } from '../manage/routes.js';
 import { createTicketsRouter } from '../tickets/routes.js';
 import { normalizeSlug, validateEvent } from './validation.js';
 
@@ -98,6 +99,7 @@ export function createEventsRouter(database) {
   router.use('/:id/landing-page', createLandingPageRouter(database));
   router.use('/:id/form-fields', createFormFieldsRouter(database));
   router.use('/:id/tickets', createTicketsRouter(database));
+  router.use('/:id/manage', createManageRouter(database));
 
   router.get('/', async (_request, response) => {
     const { rows } = await database.query(
@@ -180,10 +182,12 @@ export function createEventsRouter(database) {
       [request.params.id, response.locals.organization.id],
     );
     if (!event) return notFound(response);
-    if (event.status !== 'draft') return response.status(409).json({ message: 'Only drafts can be edited here.' });
+    if (event.status === 'cancelled') return response.status(409).json({ message: 'Cancelled events cannot be edited.' });
+    response.locals.existingStatus = event.status;
     next();
   }, uploads, readDraft, async (request, response) => {
-    const { organization, draft, slug, removeBanner, removeLogo } = response.locals;
+    const { organization, draft, slug, removeBanner, removeLogo, existingStatus } = response.locals;
+    const nextSlug = existingStatus === 'draft' ? slug : '';
     try {
       const { rows: [event] } = await database.query(
         `UPDATE events SET
@@ -194,10 +198,10 @@ export function createEventsRouter(database) {
            logo_image = CASE WHEN $19 THEN NULL ELSE COALESCE($17, logo_image) END,
            slug = COALESCE(NULLIF($20, ''), slug),
            updated_at = now()
-         WHERE id = $1 AND organization_id = $2 AND status = 'draft' RETURNING ${eventColumns}`,
-        [request.params.id, organization.id, ...draft, removeBanner, removeLogo, slug],
+         WHERE id = $1 AND organization_id = $2 AND status <> 'cancelled' RETURNING ${eventColumns}`,
+        [request.params.id, organization.id, ...draft, removeBanner, removeLogo, nextSlug],
       );
-      if (!event) return response.status(409).json({ message: 'This draft changed. Reopen it and try again.' });
+      if (!event) return response.status(409).json({ message: 'This event changed. Reopen it and try again.' });
       return response.json({ event: serializeEvent(event) });
     } catch (error) {
       if (error.code === '23505') {
@@ -208,6 +212,15 @@ export function createEventsRouter(database) {
       }
       throw error;
     }
+  });
+
+  router.delete('/:id', acceptsSameOrigin, async (request, response) => {
+    const { rowCount } = await database.query(
+      'DELETE FROM events WHERE id = $1 AND organization_id = $2',
+      [request.params.id, response.locals.organization.id],
+    );
+    if (!rowCount) return notFound(response);
+    return response.status(204).end();
   });
 
   router.patch('/:id/status', acceptsSameOrigin, express.json({ limit: '4kb' }), async (request, response) => {

@@ -165,7 +165,7 @@ export function EventEditor({ organization, event, onUnauthorized }) {
         body: payload,
         signal: request.signal,
       });
-      navigate('/dashboard', { replace: true, state: { eventNotice: event ? 'Draft updated.' : 'Draft created.' } });
+      navigate('/dashboard', { replace: true, state: { eventNotice: event ? 'Event updated.' : 'Draft created.' } });
     } catch (failure) {
       if (request.signal.aborted) return;
       if (failure.status === 401) {
@@ -183,7 +183,9 @@ export function EventEditor({ organization, event, onUnauthorized }) {
   return (
     <main className="dashboard-container event-editor">
       <Link className="text-link text-sm" to="/dashboard">Back to dashboard</Link>
-      <h1 className="display-title dashboard-title mt-4">{event ? 'Edit event draft' : 'Create an event'}</h1>
+      <h1 className="display-title dashboard-title mt-4">
+        {event ? (event.status === 'draft' ? 'Edit event draft' : 'Edit event details') : 'Create an event'}
+      </h1>
       {event && (
         <div className="flex flex-wrap items-center gap-3 mb-5">
           <p className="field-help m-0">Event link: /event/{event.slug}</p>
@@ -227,7 +229,7 @@ export function EventEditor({ organization, event, onUnauthorized }) {
             <div className="event-form-actions">
               {step > 0 && <button className="quiet-button" type="button" disabled={pending} onClick={() => advance(step - 1)}>Back</button>}
               <button className="primary-button" type="submit" disabled={pending}>
-                {pending ? 'Saving draft…' : step === steps.length - 1 ? 'Save draft' : 'Continue'}
+                {pending ? 'Saving…' : step === steps.length - 1 ? (event && event.status !== 'draft' ? 'Save changes' : 'Save draft') : 'Continue'}
               </button>
             </div>
           </form>
