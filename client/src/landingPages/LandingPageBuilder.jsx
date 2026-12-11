@@ -331,8 +331,8 @@ export function LandingPageBuilder({ onUnauthorized }) {
   useEffect(() => {
     const request = new AbortController();
     apiRequest(`/api/events/${id}/landing-page`, { signal: request.signal })
-      .then(({ event, landingPage, formFields }) => {
-        setState({ status: 'ready', event, formFields: formFields ?? [] });
+      .then(({ event, landingPage, formFields, ticketSummary }) => {
+        setState({ status: 'ready', event, formFields: formFields ?? [], ticketSummary: ticketSummary ?? null });
         setPage(landingPage);
       })
       .catch((error) => {
@@ -372,7 +372,7 @@ export function LandingPageBuilder({ onUnauthorized }) {
     );
   }
 
-  const { event, formFields } = state;
+  const { event, formFields, ticketSummary } = state;
 
   function updateTheme(patch) {
     setPage((current) => ({ ...current, themeConfig: { ...current.themeConfig, ...patch } }));
@@ -460,6 +460,9 @@ export function LandingPageBuilder({ onUnauthorized }) {
         </div>
 
         <div className="builder-toolbar-actions">
+          <Link className="quiet-button" to={`/events/${event.id}/tickets`}>
+            Tickets
+          </Link>
           <Link className="quiet-button" to={`/events/${event.id}/form`}>
             Registration form
           </Link>
@@ -788,6 +791,7 @@ export function LandingPageBuilder({ onUnauthorized }) {
             event={event}
             landingPage={page}
             formFields={formFields}
+            ticketSummary={ticketSummary}
             bannerPreviewUrl={effectiveBannerPreview}
           />
         </section>
@@ -805,6 +809,7 @@ export function LandingPageBuilder({ onUnauthorized }) {
             event={event}
             landingPage={page}
             formFields={formFields}
+            ticketSummary={ticketSummary}
             bannerPreviewUrl={effectiveBannerPreview}
           />
         </div>

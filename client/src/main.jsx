@@ -8,6 +8,7 @@ import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
 import { FormBuilder } from './forms/FormBuilder.jsx';
 import { LandingPage } from './LandingPage.jsx';
 import { LandingPageBuilder } from './landingPages/LandingPageBuilder.jsx';
+import { TicketManager } from './tickets/TicketManager.jsx';
 import { WorkspaceBrand } from './WorkspaceBrand.jsx';
 import { WorkspaceLayout } from './WorkspaceLayout.jsx';
 import { authRequest } from './auth.js';
@@ -91,6 +92,7 @@ function App() {
           <Route path="/events/:id/edit" element={<EditEventPage organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/:id/builder" element={<LandingPageBuilder onUnauthorized={signOut} />} />
           <Route path="/events/:id/form" element={<FormBuilder onUnauthorized={signOut} />} />
+          <Route path="/events/:id/tickets" element={<TicketManager onUnauthorized={signOut} />} />
         </Route>
         <Route path="*" element={<Navigate to={signedIn ? '/dashboard' : '/'} replace />} />
       </>

@@ -3,6 +3,7 @@ import multer from 'multer';
 import { maxImageSize, normalizeImage } from '../images.js';
 import { defaultFormFields, serializeFormField } from '../formFields/schema.js';
 import { acceptsSameOrigin } from '../request.js';
+import { loadTicketSummary } from '../tickets/routes.js';
 import { buildDefaultLandingPage, validateLandingPage } from './schema.js';
 
 const uploadBanner = multer({
@@ -12,7 +13,8 @@ const uploadBanner = multer({
 
 const eventSummaryColumns = `id, title, slug, description, category, event_date::text, start_time::text,
   end_time::text, time_zone, mode, venue, meeting_url, organizer_name, contact_email, contact_phone,
-  status, updated_at, banner_image IS NOT NULL AS has_banner, logo_image IS NOT NULL AS has_logo`;
+  status, registration_start, registration_end, max_registrations, updated_at,
+  banner_image IS NOT NULL AS has_banner, logo_image IS NOT NULL AS has_logo`;
 
 function serializeEventSummary(row) {
   return {
@@ -78,10 +80,13 @@ export function createLandingPageRouter(database) {
       [event.id],
     );
 
+    const ticketSummary = await loadTicketSummary(database, eventRow);
+
     return response.json({
       event,
       landingPage: pageRow ? serializeLandingPage(pageRow, event.id) : buildDefaultLandingPage(event),
       formFields: fieldRows.length ? fieldRows.map(serializeFormField) : defaultFormFields(),
+      ticketSummary,
     });
   });
 

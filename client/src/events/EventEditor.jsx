@@ -189,6 +189,7 @@ export function EventEditor({ organization, event, onUnauthorized }) {
           <p className="field-help m-0">Event link: /event/{event.slug}</p>
           <Link className="text-link text-sm" to={`/events/${event.id}/builder`}>Open landing page builder</Link>
           <Link className="text-link text-sm" to={`/events/${event.id}/form`}>Open form builder</Link>
+          <Link className="text-link text-sm" to={`/events/${event.id}/tickets`}>Tickets & capacity</Link>
         </div>
       )}
       <div className="event-editor-layout">

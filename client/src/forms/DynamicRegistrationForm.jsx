@@ -48,17 +48,40 @@ export function validateResponsesClient(fields, values) {
 
 export function DynamicRegistrationForm({
   fields = [],
+  ticketSummary = null,
   previewMode = false,
   onSubmit,
   pending = false,
   submitLabel = 'Complete registration',
   serverErrors = {},
 }) {
+  const categories = ticketSummary?.categories ?? [];
+  const availability = ticketSummary?.availability ?? null;
+  const firstAvailable = categories.find((item) => !item.soldOut)?.id ?? '';
+
+  const [selectedTicketId, setSelectedTicketId] = useState(firstAvailable);
   const [values, setValues] = useState({});
   const [clientErrors, setClientErrors] = useState({});
   const [previewNotice, setPreviewNotice] = useState('');
 
+  const effectiveTicketId = categories.some((item) => item.id === selectedTicketId && !item.soldOut)
+    ? selectedTicketId
+    : firstAvailable;
+
   const errors = { ...clientErrors, ...serverErrors };
+  const blockedState = availability && !availability.canRegister ? availability.registrationState : null;
+
+  const blockedMessage = blockedState === 'not_started'
+    ? 'Registrations have not opened yet.'
+    : blockedState === 'ended'
+      ? 'The registration window has ended.'
+      : blockedState === 'sold_out'
+        ? 'All tickets are sold out.'
+        : blockedState === 'closed'
+          ? 'Registrations are closed by the organizer.'
+          : blockedState === 'cancelled'
+            ? 'This event has been cancelled.'
+            : null;
 
   function setValue(key, next) {
     setPreviewNotice('');
@@ -75,7 +98,12 @@ export function DynamicRegistrationForm({
   function handleSubmit(event) {
     event.preventDefault();
     setPreviewNotice('');
+    if (blockedMessage) return;
+
     const validationErrors = validateResponsesClient(fields, values);
+    if (categories.length > 0 && !effectiveTicketId) {
+      validationErrors._ticket = 'Select an available ticket category.';
+    }
     if (Object.keys(validationErrors).length) {
       setClientErrors(validationErrors);
       return;
@@ -85,7 +113,7 @@ export function DynamicRegistrationForm({
       setPreviewNotice('All fields validated (preview mode).');
       return;
     }
-    onSubmit?.(values);
+    onSubmit?.({ ticketCategoryId: effectiveTicketId || null, responses: values });
   }
 
   if (!fields.length) {
@@ -100,9 +128,39 @@ export function DynamicRegistrationForm({
   return (
     <div className="lp-card">
       <h2 className="lp-section-title">Register for this event</h2>
+      {blockedMessage && <p className="form-alert mt-3" role="status">{blockedMessage}</p>}
       {previewNotice && <p className="event-notice mt-3" role="status">{previewNotice}</p>}
 
       <form className="auth-form mt-4" noValidate onSubmit={handleSubmit}>
+        {categories.length > 0 && (
+          <fieldset className="min-w-0 border-0 p-0 m-0" disabled={Boolean(blockedMessage)}>
+            <legend className="field-label">Select ticket category</legend>
+            <div className="grid gap-2 mt-2">
+              {categories.map((category) => (
+                <label
+                  key={category.id}
+                  className="builder-item-box flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <input
+                      type="radio"
+                      name="ticketCategoryId"
+                      value={category.id}
+                      disabled={category.soldOut || Boolean(blockedMessage)}
+                      checked={effectiveTicketId === category.id}
+                      onChange={() => setSelectedTicketId(category.id)}
+                    />
+                    <span>{category.name} · Free</span>
+                  </span>
+                  <span className={`event-status ${category.soldOut ? 'event-status-closed' : 'event-status-published'}`}>
+                    {category.soldOut ? 'Sold out' : `${category.remaining} left`}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {errors._ticket && <p className="field-help field-error">{errors._ticket}</p>}
+          </fieldset>
+        )}
         {fields.map((field) => {
           const key = field.fieldKey;
           const error = errors[key];
@@ -256,8 +314,8 @@ export function DynamicRegistrationForm({
           );
         })}
 
-        <button className="primary-button mt-2" type="submit" disabled={pending}>
-          {pending ? 'Submitting…' : submitLabel}
+        <button className="primary-button mt-2" type="submit" disabled={pending || Boolean(blockedMessage)}>
+          {blockedMessage ? 'Registration unavailable' : (pending ? 'Submitting…' : submitLabel)}
         </button>
       </form>
     </div>

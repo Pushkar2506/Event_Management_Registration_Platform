@@ -134,7 +134,7 @@ function renderSectionBody(section, event, landingPage) {
   }
 }
 
-export function LandingPageRenderer({ event, landingPage, formFields = [], bannerPreviewUrl, children }) {
+export function LandingPageRenderer({ event, landingPage, formFields = [], ticketSummary = null, bannerPreviewUrl, children }) {
   const theme = landingPage.themeConfig ?? {};
   const fonts = fontMap[theme.fontFamily] ?? fontMap.editorial;
   const heroBanner = bannerPreviewUrl || landingPage.customBannerUrl || event.bannerUrl;
@@ -205,6 +205,7 @@ export function LandingPageRenderer({ event, landingPage, formFields = [], banne
           {children ?? (
             <DynamicRegistrationForm
               fields={formFields}
+              ticketSummary={ticketSummary}
               previewMode
               submitLabel="Register for free"
             />

@@ -7,6 +7,7 @@ function pageTitleForPath(pathname) {
   if (pathname === '/events/new') return 'Create Event';
   if (pathname.endsWith('/builder')) return 'Landing Page Builder';
   if (pathname.endsWith('/form')) return 'Registration Form Builder';
+  if (pathname.endsWith('/tickets')) return 'Tickets & Capacity';
   if (pathname.endsWith('/edit')) return 'Edit Event Draft';
   return 'Dashboard Overview';
 }

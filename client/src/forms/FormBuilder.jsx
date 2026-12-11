@@ -180,7 +180,8 @@ export function FormBuilder({ onUnauthorized }) {
           <Link className="text-link text-sm" to="/dashboard">Back to dashboard</Link>
           <h1 className="display-title text-3xl mt-1">Registration form builder</h1>
           <p className="field-help">
-            {event.title} · <Link className="text-link" to={`/events/${event.id}/builder`}>Open landing page builder</Link>
+            {event.title} · <Link className="text-link" to={`/events/${event.id}/builder`}>Landing page</Link> ·{' '}
+            <Link className="text-link" to={`/events/${event.id}/tickets`}>Tickets & capacity</Link>
           </p>
         </div>
 
