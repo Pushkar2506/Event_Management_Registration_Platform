@@ -42,10 +42,6 @@ export function Dashboard({ organization, onUnauthorized }) {
           <p className="dashboard-subtitle">
             Monitor events, build landing pages, and track participant registrations.
           </p>
-          <p className="dashboard-org-id-pill">
-            <span>Organization ID:</span>
-            <code>{organization.id}</code>
-          </p>
         </div>
         <Link className="primary-button" to="/events/new">+ Create New Event</Link>
       </div>

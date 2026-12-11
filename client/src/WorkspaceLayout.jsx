@@ -1,12 +1,22 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { authRequest } from './auth.js';
 import { WorkspaceBrand } from './WorkspaceBrand.jsx';
+
+function pageTitleForPath(pathname) {
+  if (pathname === '/events/new') return 'Create Event';
+  if (pathname.endsWith('/builder')) return 'Landing Page Builder';
+  if (pathname.endsWith('/form')) return 'Registration Form Builder';
+  if (pathname.endsWith('/edit')) return 'Edit Event Draft';
+  return 'Dashboard Overview';
+}
 
 export function WorkspaceLayout({ organization, onSignedOut }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const pageTitle = pageTitleForPath(pathname);
 
   async function signOut() {
     setPending(true);
@@ -68,31 +78,33 @@ export function WorkspaceLayout({ organization, onSignedOut }) {
             </svg>
             <span>Create Event</span>
           </NavLink>
-          <NavLink to="/status" className="workspace-nav-link" onClick={() => setMenuOpen(false)}>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-            </svg>
-            <span>System Status</span>
-          </NavLink>
         </nav>
 
         <div className="workspace-sidebar-footer">
-          {organization?.id && (
-            <div className="workspace-org-badge">
-              <p className="workspace-org-badge-name">{organization.name}</p>
-              <p className="workspace-org-badge-label">Organization ID</p>
-              <code className="workspace-org-badge-id" title={organization.id}>{organization.id}</code>
+              {organization && (
+                <div className="workspace-org-card">
+                  {organization.logoUrl ? (
+                    <img className="workspace-org-avatar" src={organization.logoUrl} alt="" />
+                  ) : (
+                    <span className="workspace-org-avatar workspace-org-avatar-fallback" aria-hidden="true">
+                      {Array.from(organization.name || 'O')[0]?.toUpperCase()}
+                    </span>
+                  )}
+                  <div className="workspace-org-meta">
+                    <p className="workspace-org-name">{organization.name}</p>
+                    <p className="workspace-org-email">{organization.email}</p>
+                  </div>
+                </div>
+              )}
+              <button className="workspace-sidebar-signout" type="button" onClick={signOut} disabled={pending}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>{pending ? 'Signing out…' : 'Sign out'}</span>
+              </button>
             </div>
-          )}
-          <button className="workspace-sidebar-signout" type="button" onClick={signOut} disabled={pending}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-            <span>{pending ? 'Signing out…' : 'Sign out'}</span>
-          </button>
-        </div>
       </aside>
 
       <div className="workspace-main">
@@ -111,11 +123,12 @@ export function WorkspaceLayout({ organization, onSignedOut }) {
               <Link className="workspace-topbar-brand" to="/dashboard" aria-label="EventFlow dashboard">
                 <WorkspaceBrand />
               </Link>
-              <span className="workspace-topbar-title hidden sm:inline">Organizer Console</span>
+              <span className="workspace-topbar-title hidden sm:inline">{pageTitle}</span>
             </div>
             <nav className="dashboard-nav" aria-label="Quick actions">
-              <Link className="text-link text-sm" to="/status">Status</Link>
-              <Link className="primary-button" to="/events/new">+ New Event</Link>
+              {pathname !== '/events/new' && (
+                <Link className="primary-button" to="/events/new">+ New Event</Link>
+              )}
             </nav>
           </div>
         </header>

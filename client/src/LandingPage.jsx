@@ -222,7 +222,6 @@ export function LandingPage({ signedIn }) {
           <div className="marketing-footer-links">
             <Link className="text-link text-sm" to="/login">Sign in</Link>
             <Link className="text-link text-sm" to="/signup">Create account</Link>
-            <Link className="text-link text-sm" to="/status">System status</Link>
           </div>
         </div>
       </footer>
