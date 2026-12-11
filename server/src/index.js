@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createAdminRouter } from './admin/routes.js';
 import { createAuthRouter } from './auth/routes.js';
@@ -48,6 +51,14 @@ app.get('/api/health', async (_request, response) => {
 const server = app.listen(port, host, () => {
   console.log(`API listening on ${host}:${port}`);
 });
+
+const clientDist = resolve(dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+if (process.env.NODE_ENV === 'production' && existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('/{*splat}', (_request, response) => {
+    response.sendFile(resolve(clientDist, 'index.html'));
+  });
+}
 
 function shutdown() {
   server.close(() => {
