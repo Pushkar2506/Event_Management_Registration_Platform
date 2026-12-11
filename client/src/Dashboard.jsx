@@ -96,7 +96,7 @@ export function Dashboard({ organization, onUnauthorized }) {
 
       <div className="dashboard-main-grid">
         <div className="dashboard-primary-col">
-          <EventList result={result} onRetry={retry} />
+          <EventList result={result} onRetry={retry} onUnauthorized={onUnauthorized} onStatusChanged={retry} />
         </div>
 
         <aside className="dashboard-side-col" aria-label="Activity and organization details">

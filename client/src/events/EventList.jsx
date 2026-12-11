@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { apiRequest } from '../api.js';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
@@ -28,7 +30,7 @@ function isPastEvent(event, now) {
     || (event.eventDate === currentDate && event.endTime <= currentTime);
 }
 
-function EventGroup({ headingId, title, events, emptyMessage }) {
+function EventGroup({ headingId, title, events, emptyMessage, updatingId, onChangeStatus }) {
   return (
     <section className="dashboard-panel" aria-labelledby={headingId}>
       <div className="dashboard-panel-header">
@@ -39,38 +41,102 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
       </div>
       {events.length ? (
         <ul className="event-list-flush">
-          {events.map((event) => (
-            <li className="event-list-item" key={event.id}>
-              <div className="min-w-0">
-                <div className="event-list-title">
-                  <h3>{event.title}</h3>
-                  <span className={`event-status event-status-${event.status}`}>{event.status}</span>
+          {events.map((event) => {
+            const busy = updatingId === event.id;
+            return (
+              <li className="event-list-item" key={event.id}>
+                <div className="min-w-0">
+                  <div className="event-list-title">
+                    <h3>{event.title}</h3>
+                    <span className={`event-status event-status-${event.status}`}>{event.status}</span>
+                  </div>
+                  <p className="field-help">
+                    <time dateTime={event.eventDate}>{dateFormat.format(new Date(`${event.eventDate}T00:00:00Z`))}</time>
+                    {' · '}{event.startTime}–{event.endTime}
+                    {' · '}{event.category}
+                    {' · '}{event.mode === 'online' ? 'Online' : 'In person'}
+                  </p>
                 </div>
-                <p className="field-help">
-                  <time dateTime={event.eventDate}>{dateFormat.format(new Date(`${event.eventDate}T00:00:00Z`))}</time>
-                  {' · '}{event.startTime}–{event.endTime}
-                  {' · '}{event.category}
-                  {' · '}{event.mode === 'online' ? 'Online' : 'In person'}
-                </p>
-              </div>
-              <div className="event-item-actions">
-                <Link className="quiet-button" to={`/events/${event.id}/builder`} aria-label={`Landing page builder: ${event.title}`}>
-                  Landing page
-                </Link>
-                <Link className="quiet-button" to={`/events/${event.id}/form`} aria-label={`Registration form builder: ${event.title}`}>
-                  Form
-                </Link>
-                <Link className="quiet-button" to={`/events/${event.id}/tickets`} aria-label={`Ticket categories and capacity: ${event.title}`}>
-                  Tickets
-                </Link>
-                {event.status === 'draft' && (
-                  <Link className="quiet-button" to={`/events/${event.id}/edit`} aria-label={`Edit draft: ${event.title}`}>
-                    Edit
+                <div className="event-item-actions">
+                  <Link className="quiet-button" to={`/events/${event.id}/builder`} aria-label={`Landing page builder: ${event.title}`}>
+                    Landing page
                   </Link>
-                )}
-              </div>
-            </li>
-          ))}
+                  <Link className="quiet-button" to={`/events/${event.id}/form`} aria-label={`Registration form builder: ${event.title}`}>
+                    Form
+                  </Link>
+                  <Link className="quiet-button" to={`/events/${event.id}/tickets`} aria-label={`Ticket categories and capacity: ${event.title}`}>
+                    Tickets
+                  </Link>
+                  {event.status === 'draft' && (
+                    <>
+                      <Link className="quiet-button" to={`/events/${event.id}/edit`} aria-label={`Edit draft: ${event.title}`}>
+                        Edit
+                      </Link>
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={busy}
+                        onClick={() => onChangeStatus(event.id, 'published')}
+                      >
+                        {busy ? 'Publishing…' : 'Publish'}
+                      </button>
+                    </>
+                  )}
+                  {event.status === 'published' && (
+                    <>
+                      <Link className="quiet-button" to={`/event/${event.slug}`} target="_blank" rel="noreferrer">
+                        Public link
+                      </Link>
+                      <button
+                        type="button"
+                        className="quiet-button"
+                        disabled={busy}
+                        onClick={() => onChangeStatus(event.id, 'closed')}
+                      >
+                        Close reg.
+                      </button>
+                      <button
+                        type="button"
+                        className="quiet-button"
+                        disabled={busy}
+                        onClick={() => onChangeStatus(event.id, 'draft')}
+                      >
+                        Unpublish
+                      </button>
+                    </>
+                  )}
+                  {event.status === 'closed' && (
+                    <>
+                      <Link className="quiet-button" to={`/event/${event.slug}`} target="_blank" rel="noreferrer">
+                        Public link
+                      </Link>
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={busy}
+                        onClick={() => onChangeStatus(event.id, 'published')}
+                      >
+                        Reopen
+                      </button>
+                      <button
+                        type="button"
+                        className="quiet-button"
+                        disabled={busy}
+                        onClick={() => onChangeStatus(event.id, 'draft')}
+                      >
+                        Unpublish
+                      </button>
+                    </>
+                  )}
+                  {event.status === 'cancelled' && (
+                    <Link className="quiet-button" to={`/event/${event.slug}`} target="_blank" rel="noreferrer">
+                      Public link
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="event-placeholder-inner">{emptyMessage}</p>
@@ -79,7 +145,31 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
   );
 }
 
-export function EventList({ result, onRetry }) {
+export function EventList({ result, onRetry, onUnauthorized, onStatusChanged }) {
+  const [updatingId, setUpdatingId] = useState(null);
+  const [statusError, setStatusError] = useState('');
+
+  async function handleStatusChange(eventId, status) {
+    if (updatingId) return;
+    setUpdatingId(eventId);
+    setStatusError('');
+    try {
+      await apiRequest(`/api/events/${eventId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      onStatusChanged?.();
+    } catch (failure) {
+      if (failure.status === 401) {
+        onUnauthorized?.();
+        return;
+      }
+      setStatusError(failure.message);
+    } finally {
+      setUpdatingId(null);
+    }
+  }
   if (result.status === 'loading') {
     return (
       <section className="dashboard-panel" aria-labelledby="events-loading-heading">
@@ -118,17 +208,22 @@ export function EventList({ result, onRetry }) {
 
   return (
     <div className="grid gap-5">
+      {statusError && <p className="form-alert" role="alert">{statusError}</p>}
       <EventGroup
         headingId="upcoming-events-heading"
         title="Upcoming events"
         events={upcoming}
         emptyMessage="No upcoming events yet. Click + Create New Event to get started."
+        updatingId={updatingId}
+        onChangeStatus={handleStatusChange}
       />
       <EventGroup
         headingId="past-events-heading"
         title="Past events"
         events={past}
         emptyMessage="No past events yet."
+        updatingId={updatingId}
+        onChangeStatus={handleStatusChange}
       />
     </div>
   );

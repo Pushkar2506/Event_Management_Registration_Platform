@@ -10,6 +10,7 @@ import { createTicketsRouter } from '../tickets/routes.js';
 import { normalizeSlug, validateEvent } from './validation.js';
 
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const allowedStatuses = new Set(['draft', 'published', 'closed', 'cancelled']);
 const eventColumns = `id, title, slug, description, category, event_date::text, start_time::text,
   end_time::text, time_zone, mode, venue, meeting_url, organizer_name, contact_email, contact_phone,
   status, updated_at, banner_image IS NOT NULL AS has_banner, logo_image IS NOT NULL AS has_logo`;
@@ -207,6 +208,23 @@ export function createEventsRouter(database) {
       }
       throw error;
     }
+  });
+
+  router.patch('/:id/status', acceptsSameOrigin, express.json({ limit: '4kb' }), async (request, response) => {
+    const nextStatus = typeof request.body?.status === 'string' ? request.body.status.trim().toLowerCase() : '';
+    if (!allowedStatuses.has(nextStatus)) {
+      return response.status(400).json({ message: 'Choose a valid event status.' });
+    }
+
+    const { rows: [event] } = await database.query(
+      `UPDATE events
+       SET status = $3, updated_at = now()
+       WHERE id = $1 AND organization_id = $2
+       RETURNING ${eventColumns}`,
+      [request.params.id, response.locals.organization.id, nextStatus],
+    );
+    if (!event) return notFound(response);
+    return response.json({ event: serializeEvent(event) });
   });
 
   router.get('/:id/media/:kind', async (request, response) => {

@@ -3,6 +3,7 @@ import { createAuthRouter } from './auth/routes.js';
 import { createDashboardRouter } from './dashboard/routes.js';
 import { createDatabasePool } from './db.js';
 import { createEventsRouter } from './events/routes.js';
+import { createPublicRouter } from './public/routes.js';
 
 const port = Number(process.env.PORT || 3000);
 
@@ -17,6 +18,7 @@ app.disable('x-powered-by');
 app.use('/api/auth', createAuthRouter(database));
 app.use('/api/dashboard', createDashboardRouter(database));
 app.use('/api/events', createEventsRouter(database));
+app.use('/api/public', createPublicRouter(database));
 
 app.get('/api/health/live', (_request, response) => {
   response.json({ status: 'ok' });

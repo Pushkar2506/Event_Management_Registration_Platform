@@ -8,6 +8,7 @@ import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
 import { FormBuilder } from './forms/FormBuilder.jsx';
 import { LandingPage } from './LandingPage.jsx';
 import { LandingPageBuilder } from './landingPages/LandingPageBuilder.jsx';
+import { PublicEventPage } from './public/PublicEventPage.jsx';
 import { TicketManager } from './tickets/TicketManager.jsx';
 import { WorkspaceBrand } from './WorkspaceBrand.jsx';
 import { WorkspaceLayout } from './WorkspaceLayout.jsx';
@@ -102,6 +103,7 @@ function App() {
   return (
     <Routes>
       <Route path="/status" element={<ConnectionStatus />} />
+      <Route path="/event/:slug" element={<PublicEventPage />} />
       {accountRoutes}
     </Routes>
   );

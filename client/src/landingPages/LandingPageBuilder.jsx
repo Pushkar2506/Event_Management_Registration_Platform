@@ -323,6 +323,7 @@ export function LandingPageBuilder({ onUnauthorized }) {
   const [mobilePane, setMobilePane] = useState('editor');
   const [fullPreview, setFullPreview] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [statusPending, setStatusPending] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
   const [saveError, setSaveError] = useState('');
   const [removeCustomBanner, setRemoveCustomBanner] = useState(false);
@@ -373,6 +374,36 @@ export function LandingPageBuilder({ onUnauthorized }) {
   }
 
   const { event, formFields, ticketSummary } = state;
+
+  async function updateEventStatus(nextStatus) {
+    if (statusPending) return;
+    setStatusPending(true);
+    setSaveNotice('');
+    setSaveError('');
+    try {
+      const { event: updated } = await apiRequest(`/api/events/${event.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setState((current) => ({ ...current, event: updated }));
+      setSaveNotice(
+        nextStatus === 'published'
+          ? `Event published at /event/${updated.slug}`
+          : nextStatus === 'closed'
+            ? 'Registrations closed.'
+            : 'Event unpublished back to draft.',
+      );
+    } catch (failure) {
+      if (failure.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      setSaveError(failure.message);
+    } finally {
+      setStatusPending(false);
+    }
+  }
 
   function updateTheme(patch) {
     setPage((current) => ({ ...current, themeConfig: { ...current.themeConfig, ...patch } }));
@@ -460,6 +491,12 @@ export function LandingPageBuilder({ onUnauthorized }) {
         </div>
 
         <div className="builder-toolbar-actions">
+          <span className={`event-status event-status-${event.status}`}>{event.status}</span>
+          {event.status !== 'draft' && (
+            <Link className="quiet-button" to={`/event/${event.slug}`} target="_blank" rel="noreferrer">
+              View public page
+            </Link>
+          )}
           <Link className="quiet-button" to={`/events/${event.id}/tickets`}>
             Tickets
           </Link>
@@ -469,6 +506,25 @@ export function LandingPageBuilder({ onUnauthorized }) {
           <button type="button" className="quiet-button" onClick={() => setFullPreview(true)}>
             Full-page preview
           </button>
+          {event.status === 'draft' ? (
+            <button
+              type="button"
+              className="quiet-button"
+              disabled={statusPending}
+              onClick={() => updateEventStatus('published')}
+            >
+              {statusPending ? 'Publishing…' : 'Publish'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="quiet-button"
+              disabled={statusPending}
+              onClick={() => updateEventStatus('draft')}
+            >
+              {statusPending ? 'Updating…' : 'Unpublish'}
+            </button>
+          )}
           <button type="button" className="primary-button" onClick={saveLandingPage} disabled={saving}>
             {saving ? 'Saving…' : 'Save landing page'}
           </button>
