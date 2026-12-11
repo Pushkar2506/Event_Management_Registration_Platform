@@ -1,6 +1,7 @@
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AdminPage } from './admin/AdminPage.jsx';
 import { AuthPage } from './AuthPage.jsx';
 import { ConnectionStatus } from './ConnectionStatus.jsx';
 import { Dashboard } from './Dashboard.jsx';
@@ -106,6 +107,7 @@ function App() {
   return (
     <Routes>
       <Route path="/status" element={<ConnectionStatus />} />
+      <Route path="/admin" element={<AdminPage />} />
       <Route path="/event/:slug" element={<PublicEventPage />} />
       <Route path="/event/:slug/confirmation/:code" element={<ConfirmationPage />} />
       {accountRoutes}

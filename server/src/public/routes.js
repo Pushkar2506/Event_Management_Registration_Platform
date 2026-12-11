@@ -27,7 +27,7 @@ function extractParticipantSummary(fields, sanitized) {
   };
 }
 
-function serializePublicEvent(row) {
+function serializePublicEvent(row, galleryIds = []) {
   const version = row.updated_at.getTime();
   return {
     id: row.id,
@@ -42,12 +42,14 @@ function serializePublicEvent(row) {
     mode: row.mode,
     venue: row.venue ?? '',
     meetingUrl: row.meeting_url ?? '',
+    promoVideoUrl: row.promo_video_url ?? '',
     organizerName: row.organizer_name,
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
     status: row.status,
     bannerUrl: row.has_banner ? `/api/public/events/${row.slug}/media/banner?v=${version}` : null,
     logoUrl: row.has_logo ? `/api/public/events/${row.slug}/media/logo?v=${version}` : null,
+    galleryUrls: galleryIds.map((imageId) => `/api/public/events/${row.slug}/gallery/${imageId}`),
   };
 }
 
@@ -67,20 +69,24 @@ export function createPublicRouter(database) {
     const slug = String(request.params.slug ?? '').trim().toLowerCase();
     const { rows: [eventRow] } = await database.query(
       `SELECT id, title, slug, description, category, event_date::text, start_time::text,
-              end_time::text, time_zone, mode, venue, meeting_url, organizer_name,
+              end_time::text, time_zone, mode, venue, meeting_url, promo_video_url, organizer_name,
               contact_email, contact_phone, status, registration_start, registration_end,
-              max_registrations, updated_at,
+              max_registrations, is_taken_down, updated_at,
               banner_image IS NOT NULL AS has_banner, logo_image IS NOT NULL AS has_logo
        FROM events
        WHERE slug = $1 AND status <> 'draft'`,
       [slug],
     );
 
-    if (!eventRow) {
+    if (!eventRow || eventRow.is_taken_down) {
       return response.status(404).json({ message: 'Event not found or not published yet.' });
     }
 
-    const event = serializePublicEvent(eventRow);
+    const { rows: galleryRows } = await database.query(
+      'SELECT id FROM event_gallery_images WHERE event_id = $1 ORDER BY sort_order ASC, created_at ASC',
+      [eventRow.id],
+    );
+    const event = serializePublicEvent(eventRow, galleryRows.map((row) => row.id));
 
     const { rows: [pageRow] } = await database.query(
       `SELECT id, template_id, theme_config, headline, subheadline, description,
@@ -153,7 +159,24 @@ export function createPublicRouter(database) {
     return response.set('X-Content-Type-Options', 'nosniff').type('image/webp').send(row.image);
   });
 
-  router.post('/events/:slug/register', express.json({ limit: '64kb' }), async (request, response) => {
+  router.get('/events/:slug/gallery/:imageId', async (request, response) => {
+    if (!database) return response.status(503).json({ message: 'Event services are temporarily unavailable.' });
+    const slug = String(request.params.slug ?? '').trim().toLowerCase();
+    const { imageId } = request.params;
+    if (!/^[a-f0-9-]{36}$/i.test(imageId)) return response.status(404).json({ message: 'Media not found.' });
+
+    const { rows: [row] } = await database.query(
+      `SELECT g.image_data AS image
+       FROM event_gallery_images g
+       JOIN events e ON e.id = g.event_id
+       WHERE g.id = $1 AND e.slug = $2 AND e.status <> 'draft' AND e.is_taken_down = false`,
+      [imageId, slug],
+    );
+    if (!row?.image) return response.status(404).json({ message: 'Media not found.' });
+    return response.set('X-Content-Type-Options', 'nosniff').type('image/webp').send(row.image);
+  });
+
+  router.post('/events/:slug/register', express.json({ limit: '1mb' }), async (request, response) => {
     if (!database) {
       return response.status(503).json({ message: 'Registration services are temporarily unavailable.' });
     }

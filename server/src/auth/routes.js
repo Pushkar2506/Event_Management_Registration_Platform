@@ -121,6 +121,10 @@ export function createAuthRouter(database) {
       return response.status(401).json({ message: 'Email or password is incorrect.' });
     }
 
+    if (organization.is_active === false) {
+      return response.status(403).json({ message: 'This organization account has been deactivated by the platform admin.' });
+    }
+
     const session = createSession();
     await database.query(
       `WITH old_sessions AS (

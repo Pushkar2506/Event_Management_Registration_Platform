@@ -28,7 +28,7 @@ export function clearSessionCookie(response) {
   response.clearCookie(cookieName, cookieOptions);
 }
 
-export const organizationColumns = 'id, name, email, phone, description, logo_url, logo_image IS NOT NULL AS has_logo';
+export const organizationColumns = 'id, name, email, phone, description, logo_url, is_active, logo_image IS NOT NULL AS has_logo';
 
 export function publicOrganization(organization) {
   return {
@@ -37,6 +37,7 @@ export function publicOrganization(organization) {
     email: organization.email,
     phone: organization.phone,
     description: organization.description,
+    isActive: organization.is_active !== false,
     logoUrl: organization.has_logo ? '/api/auth/logo' : organization.logo_url,
   };
 }
@@ -63,6 +64,11 @@ export function requireOrganization(database) {
     if (!organization) {
       clearSessionCookie(response);
       return response.status(401).json({ message: 'Sign in to continue.' });
+    }
+
+    if (organization.is_active === false) {
+      clearSessionCookie(response);
+      return response.status(403).json({ message: 'This organization account has been deactivated.' });
     }
 
     response.locals.organization = publicOrganization(organization);

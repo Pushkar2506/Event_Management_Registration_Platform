@@ -12,11 +12,11 @@ const uploadBanner = multer({
 }).single('customBanner');
 
 const eventSummaryColumns = `id, title, slug, description, category, event_date::text, start_time::text,
-  end_time::text, time_zone, mode, venue, meeting_url, organizer_name, contact_email, contact_phone,
+  end_time::text, time_zone, mode, venue, meeting_url, promo_video_url, organizer_name, contact_email, contact_phone,
   status, registration_start, registration_end, max_registrations, updated_at,
   banner_image IS NOT NULL AS has_banner, logo_image IS NOT NULL AS has_logo`;
 
-function serializeEventSummary(row) {
+function serializeEventSummary(row, galleryIds = []) {
   return {
     id: row.id,
     title: row.title,
@@ -30,12 +30,14 @@ function serializeEventSummary(row) {
     mode: row.mode,
     venue: row.venue ?? '',
     meetingUrl: row.meeting_url ?? '',
+    promoVideoUrl: row.promo_video_url ?? '',
     organizerName: row.organizer_name,
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
     status: row.status,
     bannerUrl: row.has_banner ? `/api/events/${row.id}/media/banner?v=${row.updated_at.getTime()}` : null,
     logoUrl: row.has_logo ? `/api/events/${row.id}/media/logo?v=${row.updated_at.getTime()}` : null,
+    galleryUrls: galleryIds.map((imageId) => `/api/events/${row.id}/gallery/${imageId}`),
   };
 }
 
@@ -66,7 +68,11 @@ export function createLandingPageRouter(database) {
     );
     if (!eventRow) return response.status(404).json({ message: 'Event not found.' });
 
-    const event = serializeEventSummary(eventRow);
+    const { rows: galleryRows } = await database.query(
+      'SELECT id FROM event_gallery_images WHERE event_id = $1 ORDER BY sort_order ASC, created_at ASC',
+      [eventRow.id],
+    );
+    const event = serializeEventSummary(eventRow, galleryRows.map((row) => row.id));
     const { rows: [pageRow] } = await database.query(
       `SELECT id, template_id, theme_config, headline, subheadline, description,
               highlights, sections, updated_at, custom_banner_image IS NOT NULL AS has_custom_banner

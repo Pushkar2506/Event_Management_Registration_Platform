@@ -6,6 +6,9 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium',
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
 function formatResponseValue(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value) && value.name) {
+    return value.name;
+  }
   if (Array.isArray(value)) return value.join(', ') || '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (value === null || value === undefined || value === '') return '—';
@@ -254,6 +257,42 @@ export function EventManagePage({ onUnauthorized }) {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="dashboard-panel mb-6" aria-labelledby="reg-chart-heading">
+        <div className="dashboard-panel-header">
+          <h2 id="reg-chart-heading" className="dashboard-panel-title">Registrations over time</h2>
+        </div>
+        {(stats.dailyRegistrations ?? []).length === 0 ? (
+          <p className="event-placeholder-inner">No registration trend data yet.</p>
+        ) : (
+          <div className="p-4 overflow-x-auto">
+            {(() => {
+              const points = stats.dailyRegistrations;
+              const maxCount = Math.max(1, ...points.map((point) => point.count));
+              return (
+                <div className="flex items-end gap-3 min-h-[11rem] pt-4">
+                  {points.map((point) => {
+                    const heightPct = Math.max(10, Math.round((point.count / maxCount) * 100));
+                    return (
+                      <div key={point.date} className="flex flex-col items-center gap-1.5 min-w-[3.5rem]">
+                        <span className="text-xs font-bold text-slate-700">{point.count}</span>
+                        <div className="w-8 h-28 bg-slate-100 rounded-md flex items-end overflow-hidden border border-slate-200">
+                          <div
+                            className="w-full bg-indigo-600 rounded-t-sm"
+                            style={{ height: `${heightPct}%` }}
+                            title={`${point.date}: ${point.count}`}
+                          />
+                        </div>
+                        <span className="text-[11px] text-slate-500 whitespace-nowrap">{point.date.slice(5)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+        )}
       </section>
 
       <section className="dashboard-panel" aria-labelledby="participants-heading">

@@ -18,7 +18,7 @@ export function toSlug(value = '') {
 export function initialEvent(organization, event) {
   return {
     title: '', slug: '', description: '', category: '', eventDate: '', startTime: '', endTime: '',
-    timeZone: localTimeZone, mode: 'offline', venue: '', meetingUrl: '',
+    timeZone: localTimeZone, mode: 'offline', venue: '', meetingUrl: '', promoVideoUrl: '',
     organizerName: organization.name, contactEmail: organization.email, contactPhone: organization.phone,
     ...event,
   };
@@ -159,7 +159,7 @@ function ImageField({ name, label, image, existing, removed, onToggleRemove, err
   );
 }
 
-export function OrganizerFields({ field, event, images, removedImages, onToggleRemove, errors }) {
+export function OrganizerFields({ field, event, images, removedImages, onToggleRemove, galleryFiles, onSelectGallery, errors }) {
   return (
     <>
       {field('organizerName', 'Organizer name', { maxLength: 120 })}
@@ -167,6 +167,12 @@ export function OrganizerFields({ field, event, images, removedImages, onToggleR
         {field('contactEmail', 'Contact email', { type: 'email', maxLength: 254 })}
         {field('contactPhone', 'Contact phone', { type: 'tel', maxLength: 32 })}
       </div>
+      {field('promoVideoUrl', 'Promotional video link (optional)', {
+        type: 'url',
+        required: false,
+        maxLength: 2048,
+        placeholder: 'https://www.youtube.com/watch?v=...',
+      })}
       <ImageField
         name="banner"
         label="Event banner"
@@ -185,6 +191,31 @@ export function OrganizerFields({ field, event, images, removedImages, onToggleR
         onToggleRemove={(next) => onToggleRemove('logo', next)}
         error={errors.logo}
       />
+      <div>
+        <label className="field-label" htmlFor="gallery">
+          Additional event photos
+          <span className="field-optional">Optional (up to 4)</span>
+        </label>
+        <input
+          id="gallery"
+          type="file"
+          multiple
+          accept={imageTypes.join(',')}
+          className="field-control form-input"
+          onChange={(change) => onSelectGallery(Array.from(change.target.files ?? []).slice(0, 4))}
+        />
+        {galleryFiles.length > 0 && (
+          <p className="field-help">{galleryFiles.length} gallery photo(s) selected to upload.</p>
+        )}
+        {event?.galleryImages?.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-2">
+            {event.galleryImages.map((img) => (
+              <img key={img.id} src={img.url} alt="" className="w-20 h-14 object-cover rounded border border-slate-200" />
+            ))}
+          </div>
+        )}
+        {errors.gallery && <p className="field-help field-error">{errors.gallery}</p>}
+      </div>
     </>
   );
 }

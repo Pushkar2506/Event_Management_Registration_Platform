@@ -23,12 +23,20 @@ export function validateResponsesClient(fields, values) {
       continue;
     }
 
+    if (field.type === 'file') {
+      if (field.required && (!raw || !raw.dataUrl)) {
+        errors[key] = `Upload a file for ${field.label}.`;
+      }
+      continue;
+    }
+
     const value = typeof raw === 'string' ? raw.trim() : '';
     if (!value) {
       if (field.required) errors[key] = `${field.label} is required.`;
       continue;
     }
 
+    const rules = field.validationRules ?? {};
     if (field.type === 'email' && !emailPattern.test(value)) {
       errors[key] = 'Enter a valid email address.';
     } else if (field.type === 'phone') {
@@ -36,10 +44,23 @@ export function validateResponsesClient(fields, values) {
       if (!phonePattern.test(value) || digits < 7 || digits > 15) {
         errors[key] = 'Enter a valid phone number (7 to 15 digits).';
       }
-    } else if (field.type === 'number' && !Number.isFinite(Number(value))) {
-      errors[key] = 'Enter a valid number.';
+    } else if (field.type === 'number') {
+      const num = Number(value);
+      if (!Number.isFinite(num)) {
+        errors[key] = 'Enter a valid number.';
+      } else if (rules.min !== undefined && rules.min !== '' && num < Number(rules.min)) {
+        errors[key] = `${field.label} must be at least ${rules.min}.`;
+      } else if (rules.max !== undefined && rules.max !== '' && num > Number(rules.max)) {
+        errors[key] = `${field.label} must be at most ${rules.max}.`;
+      }
     } else if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       errors[key] = 'Choose a valid date.';
+    } else if ((field.type === 'short_text' || field.type === 'long_text')) {
+      if (rules.minLength !== undefined && rules.minLength !== '' && value.length < Number(rules.minLength)) {
+        errors[key] = `${field.label} must be at least ${rules.minLength} characters.`;
+      } else if (rules.maxLength !== undefined && rules.maxLength !== '' && value.length > Number(rules.maxLength)) {
+        errors[key] = `${field.label} must be at most ${rules.maxLength} characters.`;
+      }
     }
   }
 
@@ -282,6 +303,46 @@ export function DynamicRegistrationForm({
                 </div>
                 {error && <p className="field-help field-error">{error}</p>}
               </fieldset>
+            );
+          }
+
+          if (field.type === 'file') {
+            return (
+              <div key={key}>
+                <label className="field-label" htmlFor={inputId}>
+                  {field.label}
+                  {!field.required && <span className="field-optional">Optional</span>}
+                </label>
+                <input
+                  id={inputId}
+                  type="file"
+                  className="field-control form-input"
+                  aria-invalid={error ? true : undefined}
+                  onChange={(change) => {
+                    const file = change.target.files?.[0];
+                    if (!file) {
+                      setValue(key, null);
+                      return;
+                    }
+                    if (file.size > 500 * 1024) {
+                      setClientErrors((current) => ({ ...current, [key]: 'File must be under 500 KB.' }));
+                      return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setValue(key, {
+                        name: file.name,
+                        type: file.type,
+                        size: file.size,
+                        dataUrl: String(reader.result || ''),
+                      });
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+                {values[key]?.name && <p className="field-help">Selected: {values[key].name}</p>}
+                {error && <p className="field-help field-error">{error}</p>}
+              </div>
             );
           }
 

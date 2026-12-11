@@ -151,6 +151,73 @@ export function LandingPageRenderer({ event, landingPage, formFields = [], ticke
   const formattedDate = event.eventDate
     ? dateFormat.format(new Date(`${event.eventDate}T00:00:00Z`))
     : '';
+  const isSplitTemplate = landingPage.templateId === 'modern_split';
+
+  const registrationBlock = (
+    <section id="lp-registration" className="lp-section lp-registration-slot" aria-label="Event registration">
+      {children ?? (
+        <DynamicRegistrationForm
+          fields={formFields}
+          ticketSummary={ticketSummary}
+          previewMode
+          submitLabel="Register for free"
+        />
+      )}
+    </section>
+  );
+
+  if (isSplitTemplate) {
+    return (
+      <div className="lp-root lp-template-split" style={styleVars}>
+        <header className="lp-split-hero">
+          <div className="lp-container lp-split-hero-grid">
+            <div className="lp-hero-inner">
+              <div className="lp-hero-badges">
+                {event.logoUrl && <img className="lp-event-logo" src={event.logoUrl} alt="" />}
+                <span className="lp-category-pill">{event.category}</span>
+                <span className="lp-mode-pill lp-mode-pill-dark">{event.mode === 'online' ? 'Online' : 'In person'}</span>
+              </div>
+              <h1 className="lp-hero-title lp-split-title">{landingPage.headline || event.title}</h1>
+              {landingPage.subheadline && <p className="lp-split-subtitle">{landingPage.subheadline}</p>}
+              <p className="lp-split-meta">
+                {formattedDate} · {event.startTime}–{event.endTime} ({event.timeZone})
+                {event.mode === 'offline' && event.venue ? ` · ${event.venue}` : ''}
+              </p>
+              <p className="lp-prose">{landingPage.description || event.description}</p>
+              {landingPage.highlights?.length > 0 && (
+                <ul className="lp-highlights-list mt-2">
+                  {landingPage.highlights.map((highlight, index) => (
+                    <li className="lp-highlight-chip" key={index}>{highlight}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {heroBanner && (
+              <div className="lp-split-banner-wrap">
+                <img className="lp-split-banner" src={heroBanner} alt="" />
+              </div>
+            )}
+          </div>
+        </header>
+
+        <div className="lp-container lp-split-body">
+          <div className="lp-sections lp-split-sections">
+            {(landingPage.sections ?? [])
+              .filter((section) => section.enabled !== false)
+              .map((section) => (
+                <section className="lp-section" key={section.id} aria-labelledby={`lp-sec-${section.id}`}>
+                  <h2 className="lp-section-title" id={`lp-sec-${section.id}`}>{section.title}</h2>
+                  {renderSectionBody(section, event, landingPage)}
+                </section>
+              ))}
+          </div>
+          <aside className="lp-split-sidebar">
+            {registrationBlock}
+          </aside>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="lp-root" style={styleVars}>
@@ -200,6 +267,29 @@ export function LandingPageRenderer({ event, landingPage, formFields = [], ticke
               {renderSectionBody(section, event, landingPage)}
             </section>
           ))}
+
+        {(event.promoVideoUrl || event.galleryUrls?.length > 0) && (
+          <section className="lp-section" aria-label="Event media">
+            <h2 className="lp-section-title">Media & Highlights</h2>
+            {event.promoVideoUrl && (
+              <div className="lp-card mb-3">
+                <p className="lp-item-meta">Promotional Video</p>
+                <a className="lp-link" href={event.promoVideoUrl} target="_blank" rel="noreferrer">
+                  Watch promotional video
+                </a>
+              </div>
+            )}
+            {event.galleryUrls?.length > 0 && (
+              <div className="lp-card-grid">
+                {event.galleryUrls.map((url, idx) => (
+                  <div className="lp-card p-2" key={idx}>
+                    <img src={url} alt="" className="w-full h-44 object-cover rounded-lg" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         <section id="lp-registration" className="lp-section lp-registration-slot" aria-label="Event registration">
           {children ?? (

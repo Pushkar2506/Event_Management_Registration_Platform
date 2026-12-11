@@ -8,6 +8,7 @@ export const FIELD_TYPES = [
   'radio',
   'checkbox',
   'date',
+  'file',
 ];
 
 const fieldTypeSet = new Set(FIELD_TYPES);
@@ -109,13 +110,31 @@ export function validateFormFieldsPayload(rawFields) {
       return { error: `Field "${label}" requires at least one option.`, fields: [] };
     }
 
+    const validationRules = {};
+    const rawRules = raw?.validationRules ?? {};
+    if (type === 'short_text' || type === 'long_text') {
+      if (rawRules.minLength !== undefined && rawRules.minLength !== '' && Number.isInteger(Number(rawRules.minLength)) && Number(rawRules.minLength) >= 0) {
+        validationRules.minLength = Number(rawRules.minLength);
+      }
+      if (rawRules.maxLength !== undefined && rawRules.maxLength !== '' && Number.isInteger(Number(rawRules.maxLength)) && Number(rawRules.maxLength) >= 1) {
+        validationRules.maxLength = Number(rawRules.maxLength);
+      }
+    } else if (type === 'number') {
+      if (rawRules.min !== undefined && rawRules.min !== '' && Number.isFinite(Number(rawRules.min))) {
+        validationRules.min = Number(rawRules.min);
+      }
+      if (rawRules.max !== undefined && rawRules.max !== '' && Number.isFinite(Number(rawRules.max))) {
+        validationRules.max = Number(rawRules.max);
+      }
+    }
+
     fields.push({
       label,
       fieldKey: key,
       type,
       required: Boolean(raw?.required),
       options,
-      validationRules: {},
+      validationRules,
       order: index,
     });
   }
@@ -150,6 +169,21 @@ export function validateFormResponses(fields, rawResponses = {}) {
       continue;
     }
 
+    if (field.type === 'file') {
+      if (!raw || typeof raw !== 'object' || !raw.name || !raw.dataUrl) {
+        if (field.required) errors[field.fieldKey] = `Upload a file for ${field.label}.`;
+        sanitized[field.fieldKey] = null;
+      } else {
+        sanitized[field.fieldKey] = {
+          name: text(raw.name, 120),
+          type: text(raw.type, 80),
+          size: Number(raw.size) || 0,
+          dataUrl: typeof raw.dataUrl === 'string' && raw.dataUrl.length <= 750_000 ? raw.dataUrl : '',
+        };
+      }
+      continue;
+    }
+
     const value = typeof raw === 'string' ? raw.trim() : (typeof raw === 'number' ? String(raw) : '');
     if (!value) {
       if (field.required) {
@@ -178,8 +212,16 @@ export function validateFormResponses(fields, rawResponses = {}) {
     }
 
     if (field.type === 'number') {
-      if (!Number.isFinite(Number(value))) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) {
         errors[field.fieldKey] = 'Enter a valid number.';
+      } else {
+        const rules = field.validationRules ?? {};
+        if (rules.min !== undefined && num < rules.min) {
+          errors[field.fieldKey] = `${field.label} must be at least ${rules.min}.`;
+        } else if (rules.max !== undefined && num > rules.max) {
+          errors[field.fieldKey] = `${field.label} must be at most ${rules.max}.`;
+        }
       }
       sanitized[field.fieldKey] = value;
       continue;
@@ -200,6 +242,13 @@ export function validateFormResponses(fields, rawResponses = {}) {
       }
       sanitized[field.fieldKey] = value;
       continue;
+    }
+
+    const rules = field.validationRules ?? {};
+    if (rules.minLength !== undefined && value.length < rules.minLength) {
+      errors[field.fieldKey] = `${field.label} must be at least ${rules.minLength} characters.`;
+    } else if (rules.maxLength !== undefined && value.length > rules.maxLength) {
+      errors[field.fieldKey] = `${field.label} must be at most ${rules.maxLength} characters.`;
     }
 
     sanitized[field.fieldKey] = value.slice(0, field.type === 'long_text' ? 2000 : 300);

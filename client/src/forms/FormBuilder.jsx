@@ -13,6 +13,7 @@ const FIELD_TYPE_OPTIONS = [
   { value: 'radio', label: 'Radio' },
   { value: 'checkbox', label: 'Checkbox' },
   { value: 'date', label: 'Date' },
+  { value: 'file', label: 'File upload' },
 ];
 
 const OPTION_TYPES = new Set(['dropdown', 'radio', 'checkbox']);
@@ -305,6 +306,66 @@ export function FormBuilder({ onUnauthorized }) {
                     />
                     <span>Required field</span>
                   </label>
+
+                  {(field.type === 'short_text' || field.type === 'long_text') && (
+                    <div className="event-field-row">
+                      <div>
+                        <label className="field-label" htmlFor={`rule-minlen-${index}`}>Min length</label>
+                        <input
+                          id={`rule-minlen-${index}`}
+                          type="number"
+                          min={0}
+                          className="field-control form-input"
+                          value={field.validationRules?.minLength ?? ''}
+                          onChange={(change) => updateField(index, {
+                            validationRules: { ...field.validationRules, minLength: change.target.value },
+                          })}
+                        />
+                      </div>
+                      <div>
+                        <label className="field-label" htmlFor={`rule-maxlen-${index}`}>Max length</label>
+                        <input
+                          id={`rule-maxlen-${index}`}
+                          type="number"
+                          min={1}
+                          className="field-control form-input"
+                          value={field.validationRules?.maxLength ?? ''}
+                          onChange={(change) => updateField(index, {
+                            validationRules: { ...field.validationRules, maxLength: change.target.value },
+                          })}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {field.type === 'number' && (
+                    <div className="event-field-row">
+                      <div>
+                        <label className="field-label" htmlFor={`rule-min-${index}`}>Min value</label>
+                        <input
+                          id={`rule-min-${index}`}
+                          type="number"
+                          className="field-control form-input"
+                          value={field.validationRules?.min ?? ''}
+                          onChange={(change) => updateField(index, {
+                            validationRules: { ...field.validationRules, min: change.target.value },
+                          })}
+                        />
+                      </div>
+                      <div>
+                        <label className="field-label" htmlFor={`rule-max-${index}`}>Max value</label>
+                        <input
+                          id={`rule-max-${index}`}
+                          type="number"
+                          className="field-control form-input"
+                          value={field.validationRules?.max ?? ''}
+                          onChange={(change) => updateField(index, {
+                            validationRules: { ...field.validationRules, max: change.target.value },
+                          })}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {OPTION_TYPES.has(field.type) && (
                     <div className="builder-item-box">

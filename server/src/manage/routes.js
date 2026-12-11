@@ -99,6 +99,15 @@ export function createManageRouter(database) {
       [eventRow.id],
     );
 
+    const { rows: dailyRows } = await database.query(
+      `SELECT created_at::date::text AS date, COUNT(*)::int AS count
+       FROM registrations
+       WHERE event_id = $1
+       GROUP BY created_at::date
+       ORDER BY date ASC`,
+      [eventRow.id],
+    );
+
     const ticketNames = [...new Set([
       ...ticketSummary.categories.map((item) => item.name),
       ...categoryNameRows.map((row) => row.ticket_category_name),
@@ -124,6 +133,7 @@ export function createManageRouter(database) {
         totalCapacity: ticketSummary.availability.totalCapacity,
         seatsRemaining: ticketSummary.availability.overallRemaining,
         categories: ticketSummary.categories,
+        dailyRegistrations: dailyRows,
       },
       ticketNames,
       fields,

@@ -1,4 +1,5 @@
 import express from 'express';
+import { createAdminRouter } from './admin/routes.js';
 import { createAuthRouter } from './auth/routes.js';
 import { createDashboardRouter } from './dashboard/routes.js';
 import { createDatabasePool } from './db.js';
@@ -15,6 +16,7 @@ const database = createDatabasePool(process.env.DATABASE_URL);
 const app = express();
 
 app.disable('x-powered-by');
+app.use('/api/admin', createAdminRouter(database));
 app.use('/api/auth', createAuthRouter(database));
 app.use('/api/dashboard', createDashboardRouter(database));
 app.use('/api/events', createEventsRouter(database));

@@ -44,9 +44,10 @@ Use **Node.js 22.13+** (or **Node.js 24+**) with npm. On Windows PowerShell, use
    - Frontend: `http://localhost:5173` (or next available Vite port; proxies `/api` to Express on port `3000`).
    - Backend API: `http://127.0.0.1:3000` (`GET /api/health/live`, `GET /api/health`).
 
-5. **Lint & production build**
+5. **Lint, test & production build**
    ```powershell
    npm run lint
+   npm test
    npm run build
    ```
 
@@ -56,9 +57,13 @@ Use **Node.js 22.13+** (or **Node.js 24+**) with npm. On Windows PowerShell, use
 
 Running `npm run db:seed` creates an idempotent demo organizer account and a published sample event:
 
-- **Email**: `demo@eventflow.test`
-- **Password**: `DemoOrganizer2026!`
+- **Demo Organizer Email**: `demo@eventflow.test`
+- **Demo Organizer Password**: `DemoOrganizer2026!`
 - **Sample Public Event**: `/event/techfest-2027`
+
+Platform Admin login (`/admin`, configurable via `server/.env`):
+- **Admin Email**: `admin@eventflow.test`
+- **Admin Password**: `AdminPlatform2026!`
 
 You can also create a new organization anytime at `/signup`.
 
@@ -163,21 +168,21 @@ erDiagram
 
 ## Features Completed vs. Skipped
 
-### Completed (All Core Modules 1–9 & UI/UX Module 11)
+### Completed (Core Modules 1–9, UI/UX Module 11 & Bonus Features)
 - **Module 1 — Organization Registration & Auth**: Signup with optional logo upload, login, logout, salted password hashing, HTTP-only cookie sessions, and strict server-side `organization_id` tenant isolation.
 - **Module 2 — Organization Dashboard**: Dark SaaS sidebar + topbar, KPI summary cards (total events, active events, total registrations), upcoming vs. past event splits, recent registrations feed, and quick actions.
-- **Module 3 — Event Creation & Media Upload**: 3-step event creation/editing flow, custom URL slug editor with live availability check, and banner/logo WebP uploads.
-- **Module 4 — Landing Page Builder**: Split-screen no-code editor + live preview + full-page preview modal; supports all 7 sections (About, Schedule, Speakers, Sponsors, Venue, FAQs, Contact) with add/remove/toggle/reorder, highlights, custom hero banner, color presets/pickers, and font pairings.
-- **Module 5 — Dynamic Registration Form Builder**: 11 quick-add presets, custom fields, all 9 core field types (`short_text`, `long_text`, `email`, `phone`, `number`, `dropdown`, `radio`, `checkbox`, `date`), custom options editor, mandatory/optional toggle, reordering, and shared client + server validation.
+- **Module 3 — Event Creation & Media Upload**: 3-step event creation/editing flow, custom URL slug editor with live availability check, banner/logo WebP uploads, multiple event gallery photos, and promotional video link.
+- **Module 4 — Landing Page Builder**: Split-screen no-code editor + live preview + full-page preview modal; 2 responsive templates (`Editorial Classic` & `Modern Split`); all 7 sections with add/remove/toggle, Up/Down & drag-and-drop reordering, highlights, custom hero banner, color presets/pickers, and font pairings.
+- **Module 5 — Dynamic Registration Form Builder**: 11 quick-add presets, custom fields, all 9 core field types + file upload field, custom options editor, custom validation rules (`minLength`/`maxLength`, `min`/`max`), mandatory/optional toggle, reordering, and shared client + server validation.
 - **Module 6 — Ticket Categories & Capacity**: Multiple free ticket tiers, per-tier quantities, overall max registration cap, registration open/close window, and live remaining seat display.
 - **Module 7 — Publishing & Public Link**: Unauthenticated `/event/:slug` route with clear Draft/Not Found, Published, Closed, Sold Out, Ended, and Cancelled states, plus organizer Publish/Unpublish/Close controls.
-- **Module 8 — Participant Registration & Confirmation Email**: Atomic `FOR UPDATE` transaction preventing overbooking, unique `REG-YYYY-XXXXX` IDs, reloadable confirmation page (`/event/:slug/confirmation/:code`), and Nodemailer confirmation emails.
-- **Module 9 — Event Management Dashboard & CSV Export**: Per-event stats, per-tier seat breakdown, participant search (name/email/phone/ID), ticket & date filters, participant detail modal, RFC-4180 CSV export including dynamic form columns, and event lifecycle actions (edit, cancel, delete).
-- **Module 11 — UI/UX & Polish**: Responsive mobile/tablet/desktop layouts, branded session loader, and consistent loading/empty/error states.
+- **Module 8 — Participant Registration & Confirmation Email**: Atomic `FOR UPDATE` transaction preventing overbooking, unique `REG-YYYY-XXXXX` IDs, reloadable confirmation page (`/event/:slug/confirmation/:code`) with downloadable QR code ticket, and Nodemailer confirmation emails with inline QR code.
+- **Module 9 — Event Management Dashboard & CSV Export**: Per-event stats, per-tier seat breakdown, registrations-over-time chart, participant search (name/email/phone/ID), ticket & date filters, participant detail modal, RFC-4180 CSV export including dynamic form columns, and event lifecycle actions (edit, cancel, delete).
+- **Module 10 (Bonus) — Platform Admin Panel**: Separate `/admin` login, platform-wide stats, activate/deactivate organizations, and take down/restore events.
+- **Module 11 & Automated Tests**: Responsive mobile/tablet/desktop layouts, branded session loader, consistent loading/empty/error states, and `node --test` unit/schema test suite (`npm test`).
 
-### Skipped (Optional Bonus Items)
-- **Module 10 — Platform Admin Panel** (separate platform admin login and organization moderation).
-- **Bonus Enhancements**: QR code ticket generation, 2nd landing page template & drag-and-drop section reordering, registrations-over-time chart, file-upload form fields, and automated test suite.
+### Skipped
+- None of the Core or Bonus modules were skipped; live cloud deployment & demo video recording are handled separately.
 
 ---
 

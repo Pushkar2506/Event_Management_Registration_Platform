@@ -327,6 +327,7 @@ export function LandingPageBuilder({ onUnauthorized }) {
   const [saveNotice, setSaveNotice] = useState('');
   const [saveError, setSaveError] = useState('');
   const [removeCustomBanner, setRemoveCustomBanner] = useState(false);
+  const [dragIndex, setDragIndex] = useState(null);
   const customBanner = useEventImage();
 
   useEffect(() => {
@@ -698,9 +699,26 @@ export function LandingPageBuilder({ onUnauthorized }) {
               )}
 
               {page.sections.map((section, index) => (
-                <div className="builder-section-card" key={section.id}>
+                <div
+                  className={dragIndex === index ? 'builder-section-card ring-2 ring-indigo-500' : 'builder-section-card'}
+                  key={section.id}
+                  draggable
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={(dragEvent) => dragEvent.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex === null || dragIndex === index) return;
+                    const next = [...page.sections];
+                    const [moved] = next.splice(dragIndex, 1);
+                    next.splice(index, 0, moved);
+                    setPage({ ...page, sections: next });
+                    setDragIndex(null);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                >
                   <div className="builder-section-header">
-                    <strong>{sectionCatalog.find((entry) => entry.type === section.type)?.label ?? section.title}</strong>
+                    <strong className="cursor-grab" title="Drag to reorder">
+                      ⋮⋮ {sectionCatalog.find((entry) => entry.type === section.type)?.label ?? section.title}
+                    </strong>
                     <div className="builder-section-actions">
                       <button
                         type="button"
@@ -756,6 +774,19 @@ export function LandingPageBuilder({ onUnauthorized }) {
 
           {tab === 'appearance' && (
             <div className="builder-panel">
+              <div>
+                <label className="field-label" htmlFor="lp-template">Page template</label>
+                <select
+                  id="lp-template"
+                  className="field-control form-input"
+                  value={page.templateId || 'editorial'}
+                  onChange={(change) => setPage({ ...page, templateId: change.target.value })}
+                >
+                  <option value="editorial">Editorial Classic (Full-width stacked)</option>
+                  <option value="modern_split">Modern Split (Two-column sticky form)</option>
+                </select>
+              </div>
+
               <div>
                 <span className="field-label">Color presets</span>
                 <div className="builder-preset-row mt-2">

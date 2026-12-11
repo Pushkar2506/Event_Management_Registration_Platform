@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import QRCode from 'qrcode';
 
 function createTransporter() {
   const host = process.env.SMTP_HOST?.trim();
@@ -57,6 +58,19 @@ export async function sendRegistrationConfirmationEmail({ registration, event })
     `Organizer: ${event.organizerName} (${event.contactEmail})`,
   ].join('\n');
 
+  let qrBuffer;
+  try {
+    const qrPayload = JSON.stringify({
+      code: registration.registrationCode,
+      event: event.slug,
+      name: registration.participantName,
+      ticket: registration.ticketCategoryName,
+    });
+    qrBuffer = await QRCode.toBuffer(qrPayload, { width: 240, margin: 1 });
+  } catch {
+    qrBuffer = null;
+  }
+
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <h2 style="color: #4f46e5;">Registration Confirmed</h2>
@@ -68,6 +82,7 @@ export async function sendRegistrationConfirmationEmail({ registration, event })
         <p style="margin: 4px 0;"><strong>Date:</strong> ${escapeHtml(event.eventDate)}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${escapeHtml(event.startTime)} – ${escapeHtml(event.endTime)} (${escapeHtml(event.timeZone)})</p>
         <p style="margin: 4px 0;"><strong>Location:</strong> ${escapeHtml(locationLine)}</p>
+        ${qrBuffer ? '<div style="margin-top: 12px;"><img src="cid:ticket-qr" alt="Ticket QR Code" width="160" height="160" /></div>' : ''}
       </div>
       <p style="font-size: 13px; color: #64748b;">
         Questions? Contact ${escapeHtml(event.organizerName)} at ${escapeHtml(event.contactEmail)}.
@@ -76,7 +91,18 @@ export async function sendRegistrationConfirmationEmail({ registration, event })
   `;
 
   try {
-    await transporter.sendMail({ from, to, subject, text, html });
+    await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+      attachments: qrBuffer ? [{
+        filename: `ticket-${registration.registrationCode}.png`,
+        content: qrBuffer,
+        cid: 'ticket-qr',
+      }] : [],
+    });
     return { sent: true };
   } catch (error) {
     console.error('Confirmation email failed.', error.code ?? error.message ?? error.name);

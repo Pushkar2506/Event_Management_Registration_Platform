@@ -1,4 +1,5 @@
 const hexColorPattern = /^#[0-9a-f]{6}$/i;
+const validTemplates = new Set(['editorial', 'modern_split']);
 const validFonts = new Set(['editorial', 'modern', 'classic']);
 const validHeroStyles = new Set(['banner', 'compact']);
 export const sectionTypes = ['about', 'schedule', 'speakers', 'sponsors', 'venue', 'faq', 'contact'];
@@ -243,7 +244,7 @@ export function validateLandingPage(input = {}) {
   return {
     errors,
     value: {
-      templateId: 'editorial',
+      templateId: validTemplates.has(input.templateId) ? input.templateId : 'editorial',
       themeConfig,
       headline,
       subheadline,

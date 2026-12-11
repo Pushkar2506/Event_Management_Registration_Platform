@@ -9,7 +9,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const steps = [
   { title: 'Event details', fields: ['title', 'slug', 'category', 'description'] },
   { title: 'Schedule and location', fields: ['eventDate', 'timeZone', 'startTime', 'endTime', 'mode', 'venue', 'meetingUrl'] },
-  { title: 'Organizer and media', fields: ['organizerName', 'contactEmail', 'contactPhone', 'banner', 'logo'] },
+  { title: 'Organizer and media', fields: ['organizerName', 'contactEmail', 'contactPhone', 'promoVideoUrl', 'banner', 'logo'] },
 ];
 const uploadFields = ['banner', 'logo'];
 
@@ -18,6 +18,7 @@ export function EventEditor({ organization, event, onUnauthorized }) {
   const [slugTouched, setSlugTouched] = useState(() => Boolean(event));
   const [slugStatus, setSlugStatus] = useState('idle');
   const [removedImages, setRemovedImages] = useState({ banner: false, logo: false });
+  const [galleryFiles, setGalleryFiles] = useState([]);
   const [step, setStep] = useState(0);
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
@@ -65,7 +66,7 @@ export function EventEditor({ organization, event, onUnauthorized }) {
         <Control
           {...props}
           id={name}
-          required
+          required={props.required !== false}
           className="field-control form-input"
           value={values[name]}
           aria-invalid={message ? true : undefined}
@@ -154,6 +155,7 @@ export function EventEditor({ organization, event, onUnauthorized }) {
     }
     if (removedImages.banner && !images.banner.file) payload.append('removeBanner', 'true');
     if (removedImages.logo && !images.logo.file) payload.append('removeLogo', 'true');
+    for (const file of galleryFiles) payload.append('gallery', file);
 
     const request = new AbortController();
     requestRef.current = request;
@@ -223,6 +225,8 @@ export function EventEditor({ organization, event, onUnauthorized }) {
                 images={images}
                 removedImages={removedImages}
                 onToggleRemove={(name, next) => setRemovedImages((current) => ({ ...current, [name]: next }))}
+                galleryFiles={galleryFiles}
+                onSelectGallery={setGalleryFiles}
                 errors={fields}
               />
             )}

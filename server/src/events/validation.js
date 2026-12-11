@@ -50,7 +50,7 @@ const textFields = {
 export function validateEvent(body = {}) {
   const values = Object.fromEntries(
     [...Object.keys(textFields), 'slug', 'eventDate', 'startTime', 'endTime', 'timeZone',
-      'mode', 'venue', 'meetingUrl', 'contactEmail', 'contactPhone']
+      'mode', 'venue', 'meetingUrl', 'promoVideoUrl', 'contactEmail', 'contactPhone']
       .map((name) => [name, typeof body[name] === 'string' ? body[name].trim() : '']),
   );
   const errors = {};
@@ -92,12 +92,17 @@ export function validateEvent(body = {}) {
     errors.contactPhone = 'Enter a contact phone number with 7 to 15 digits.';
   }
 
+  if (values.promoVideoUrl && !validMeetingUrl(values.promoVideoUrl)) {
+    errors.promoVideoUrl = 'Enter a promotional video link beginning with http:// or https://.';
+  }
+
   return {
     errors,
     values: {
       ...values,
       venue: values.mode === 'offline' ? values.venue : null,
       meetingUrl: values.mode === 'online' ? values.meetingUrl : null,
+      promoVideoUrl: values.promoVideoUrl || null,
     },
   };
 }

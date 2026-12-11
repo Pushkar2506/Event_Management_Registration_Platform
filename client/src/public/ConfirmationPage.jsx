@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { apiRequest } from '../api.js';
 import { WorkspaceBrand } from '../WorkspaceBrand.jsx';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 
 function formatResponseValue(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value) && value.name) {
+    return value.name;
+  }
   if (Array.isArray(value)) return value.join(', ') || '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (value === null || value === undefined || value === '') return '—';
@@ -15,6 +19,7 @@ function formatResponseValue(value) {
 export function ConfirmationPage() {
   const { slug, code } = useParams();
   const navState = useLocation().state;
+  const qrCanvasRef = useRef(null);
   const [state, setState] = useState(() => (
     navState?.registration
       ? { status: 'ready', ...navState }
@@ -34,6 +39,17 @@ export function ConfirmationPage() {
       });
     return () => request.abort();
   }, [slug, code, navState]);
+
+  useEffect(() => {
+    if (state.status !== 'ready' || !qrCanvasRef.current) return;
+    const qrPayload = JSON.stringify({
+      code: state.registration.registrationCode,
+      event: state.event.slug,
+      name: state.registration.participantName,
+      ticket: state.registration.ticketCategoryName,
+    });
+    QRCode.toCanvas(qrCanvasRef.current, qrPayload, { width: 156, margin: 1 }).catch(() => {});
+  }, [state]);
 
   if (state.status === 'loading') {
     return (
@@ -81,6 +97,57 @@ export function ConfirmationPage() {
       value: formatResponseValue(value),
     }));
 
+  function downloadTicket() {
+    const qrCanvas = qrCanvasRef.current;
+    if (!qrCanvas) return;
+
+    const pass = document.createElement('canvas');
+    pass.width = 760;
+    pass.height = 340;
+    const ctx = pass.getContext('2d');
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, pass.width, pass.height);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(20, 20, pass.width - 40, pass.height - 40);
+
+    ctx.fillStyle = '#4f46e5';
+    ctx.fillRect(20, 20, 12, pass.height - 40);
+
+    ctx.fillStyle = '#4f46e5';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('OFFICIAL EVENT PASS · FREE ADMISSION', 52, 62);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(String(event.title).slice(0, 32), 52, 104);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '16px sans-serif';
+    ctx.fillText(`${formattedDate} · ${event.startTime}–${event.endTime} (${event.timeZone})`, 52, 138);
+    ctx.fillText(
+      event.mode === 'online' ? 'Online Event' : String(event.venue || '').slice(0, 46),
+      52,
+      166,
+    );
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(registration.participantName, 52, 224);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(`Tier: ${registration.ticketCategoryName}   |   ID: ${registration.registrationCode}`, 52, 254);
+
+    ctx.drawImage(qrCanvas, 536, 92, 168, 168);
+
+    const link = document.createElement('a');
+    link.download = `ticket-${registration.registrationCode}.png`;
+    link.href = pass.toDataURL('image/png');
+    link.click();
+  }
+
   return (
     <div className="min-h-svh flex flex-col bg-slate-50">
       <header className="marketing-header">
@@ -105,14 +172,20 @@ export function ConfirmationPage() {
                 : 'Save your Registration ID below for event check-in.'}
             </p>
 
-            <div className="mt-5 p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Registration ID</p>
-                <p className="text-2xl font-bold font-mono text-slate-900 mt-0.5">{registration.registrationCode}</p>
+            <div className="mt-5 p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-4">
+              <div className="grid gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Registration ID</p>
+                  <p className="text-2xl font-bold font-mono text-slate-900 mt-0.5">{registration.registrationCode}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Ticket Category</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">{registration.ticketCategoryName} · Free</p>
+                </div>
               </div>
-              <div className="sm:text-right">
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Ticket Category</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">{registration.ticketCategoryName} · Free</p>
+              <div className="bg-white p-2.5 rounded-xl border border-indigo-200 grid place-items-center">
+                <canvas ref={qrCanvasRef} aria-label={`QR code for ${registration.registrationCode}`} />
+                <span className="text-[11px] text-slate-500 mt-1">Scan at check-in</span>
               </div>
             </div>
           </section>
@@ -152,6 +225,9 @@ export function ConfirmationPage() {
           </section>
 
           <div className="flex flex-wrap gap-3 justify-end">
+            <button type="button" className="quiet-button" onClick={downloadTicket}>
+              Download QR Ticket
+            </button>
             <button type="button" className="quiet-button" onClick={() => window.print()}>
               Print confirmation
             </button>

@@ -273,6 +273,83 @@
   overflow-wrap: anywhere;
 }
 
+/* 2nd Template: Modern Split */
+.lp-split-hero {
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+  background: #ffffff;
+  border-bottom: 1px solid #d9dfd7;
+}
+
+.lp-split-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+.lp-split-title {
+  color: var(--lp-primary, #153c2d);
+}
+
+.lp-split-subtitle {
+  color: #46574e;
+  font-size: 1.05rem;
+}
+
+.lp-split-meta {
+  color: var(--lp-primary, #153c2d);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.lp-mode-pill-dark {
+  color: var(--lp-primary, #153c2d);
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.lp-split-banner-wrap {
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid #d9dfd7;
+  background: #f8fafc;
+}
+
+.lp-split-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.lp-split-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(19rem, 0.9fr);
+  gap: 2rem;
+  align-items: start;
+  padding-block: 2rem 3.5rem;
+}
+
+.lp-split-sections {
+  padding-block: 0;
+}
+
+.lp-split-sidebar {
+  position: sticky;
+  top: 1.25rem;
+}
+
+@media (max-width: 56rem) {
+  .lp-split-hero-grid,
+  .lp-split-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-split-sidebar {
+    position: static;
+  }
+}
+
 /* Builder Split-Screen Workspace */
 .builder-page {
   padding-block: 1.5rem 2.5rem;

@@ -13,16 +13,20 @@ import { normalizeSlug, validateEvent } from './validation.js';
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const allowedStatuses = new Set(['draft', 'published', 'closed', 'cancelled']);
 const eventColumns = `id, title, slug, description, category, event_date::text, start_time::text,
-  end_time::text, time_zone, mode, venue, meeting_url, organizer_name, contact_email, contact_phone,
+  end_time::text, time_zone, mode, venue, meeting_url, promo_video_url, organizer_name, contact_email, contact_phone,
   status, updated_at, banner_image IS NOT NULL AS has_banner, logo_image IS NOT NULL AS has_logo`;
 const dimensions = { banner: { width: 1600, height: 900 }, logo: { width: 512, height: 512 } };
 const mediaColumns = new Map([['banner', 'banner_image'], ['logo', 'logo_image']]);
 const uploads = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: maxImageSize, files: 2, fields: 20, parts: 24, fieldNameSize: 32, fieldSize: 16 * 1024 },
-}).fields([{ name: 'banner', maxCount: 1 }, { name: 'logo', maxCount: 1 }]);
+  limits: { fileSize: maxImageSize, files: 6, fields: 24, parts: 30, fieldNameSize: 32, fieldSize: 16 * 1024 },
+}).fields([
+  { name: 'banner', maxCount: 1 },
+  { name: 'logo', maxCount: 1 },
+  { name: 'gallery', maxCount: 4 },
+]);
 
-function serializeEvent(row) {
+function serializeEvent(row, galleryIds = []) {
   return {
     id: row.id,
     title: row.title,
@@ -36,12 +40,17 @@ function serializeEvent(row) {
     mode: row.mode,
     venue: row.venue ?? '',
     meetingUrl: row.meeting_url ?? '',
+    promoVideoUrl: row.promo_video_url ?? '',
     organizerName: row.organizer_name,
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
     status: row.status,
     bannerUrl: row.has_banner ? `/api/events/${row.id}/media/banner?v=${row.updated_at.getTime()}` : null,
     logoUrl: row.has_logo ? `/api/events/${row.id}/media/logo?v=${row.updated_at.getTime()}` : null,
+    galleryImages: galleryIds.map((imageId) => ({
+      id: imageId,
+      url: `/api/events/${row.id}/gallery/${imageId}`,
+    })),
   };
 }
 
@@ -68,11 +77,25 @@ async function readDraft(request, response, next) {
     return response.status(400).json({ message: 'Check the highlighted fields.', fields: errors });
   }
 
+  const galleryBuffers = [];
+  for (const file of request.files?.gallery ?? []) {
+    try {
+      const normalized = await normalizeImage(file, { width: 1200, height: 900 });
+      if (normalized) galleryBuffers.push(normalized);
+    } catch {
+      errors.gallery = 'Choose valid JPG, PNG, or WebP gallery images up to 2 MB each.';
+    }
+  }
+  if (Object.keys(errors).length) {
+    return response.status(400).json({ message: 'Check the highlighted fields.', fields: errors });
+  }
+
   response.locals.draft = [
     values.title, values.description, values.category, values.eventDate, values.startTime,
-    values.endTime, values.timeZone, values.mode, values.venue, values.meetingUrl,
+    values.endTime, values.timeZone, values.mode, values.venue, values.meetingUrl, values.promoVideoUrl,
     values.organizerName, values.contactEmail, values.contactPhone, images.banner, images.logo,
   ];
+  response.locals.galleryBuffers = galleryBuffers;
   response.locals.slug = values.slug;
   response.locals.removeBanner = request.body?.removeBanner === 'true';
   response.locals.removeLogo = request.body?.removeLogo === 'true';
@@ -128,19 +151,31 @@ export function createEventsRouter(database) {
   });
 
   router.post('/', acceptsSameOrigin, uploads, readDraft, async (_request, response) => {
-    const { organization, draft, slug: requestedSlug } = response.locals;
+    const { organization, draft, slug: requestedSlug, galleryBuffers } = response.locals;
+    const insertSql = `INSERT INTO events (
+       organization_id, title, description, category, event_date, start_time, end_time,
+       time_zone, mode, venue, meeting_url, promo_video_url, organizer_name, contact_email, contact_phone,
+       banner_image, logo_image, slug
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+     ON CONFLICT (slug) DO NOTHING RETURNING ${eventColumns}`;
+
+    async function saveGallery(eventId) {
+      const ids = [];
+      for (let i = 0; i < galleryBuffers.length; i++) {
+        const { rows: [img] } = await database.query(
+          'INSERT INTO event_gallery_images (event_id, image_data, sort_order) VALUES ($1, $2, $3) RETURNING id',
+          [eventId, galleryBuffers[i], i],
+        );
+        ids.push(img.id);
+      }
+      return ids;
+    }
+
     if (requestedSlug) {
-      const { rows: [event] } = await database.query(
-        `INSERT INTO events (
-           organization_id, title, description, category, event_date, start_time, end_time,
-           time_zone, mode, venue, meeting_url, organizer_name, contact_email, contact_phone,
-           banner_image, logo_image, slug
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-         ON CONFLICT (slug) DO NOTHING RETURNING ${eventColumns}`,
-        [organization.id, ...draft, requestedSlug],
-      );
+      const { rows: [event] } = await database.query(insertSql, [organization.id, ...draft, requestedSlug]);
       if (event) {
-        return response.status(201).location(`/api/events/${event.id}`).json({ event: serializeEvent(event) });
+        const galleryIds = await saveGallery(event.id);
+        return response.status(201).location(`/api/events/${event.id}`).json({ event: serializeEvent(event, galleryIds) });
       }
       return response.status(409).json({
         message: 'Check the highlighted fields.',
@@ -151,17 +186,10 @@ export function createEventsRouter(database) {
     const base = baseSlug(draft[0]);
     for (let attempt = 0; attempt < 3; attempt++) {
       const slug = attempt === 0 ? base : `${base}-${randomUUID().slice(0, 8)}`;
-      const { rows: [event] } = await database.query(
-        `INSERT INTO events (
-           organization_id, title, description, category, event_date, start_time, end_time,
-           time_zone, mode, venue, meeting_url, organizer_name, contact_email, contact_phone,
-           banner_image, logo_image, slug
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-         ON CONFLICT (slug) DO NOTHING RETURNING ${eventColumns}`,
-        [organization.id, ...draft, slug],
-      );
+      const { rows: [event] } = await database.query(insertSql, [organization.id, ...draft, slug]);
       if (event) {
-        return response.status(201).location(`/api/events/${event.id}`).json({ event: serializeEvent(event) });
+        const galleryIds = await saveGallery(event.id);
+        return response.status(201).location(`/api/events/${event.id}`).json({ event: serializeEvent(event, galleryIds) });
       }
     }
     return response.status(409).json({ message: 'Could not reserve a unique event link. Please try again.' });
@@ -173,7 +201,11 @@ export function createEventsRouter(database) {
       [request.params.id, response.locals.organization.id],
     );
     if (!event) return notFound(response);
-    return response.json({ event: serializeEvent(event) });
+    const { rows: galleryRows } = await database.query(
+      'SELECT id FROM event_gallery_images WHERE event_id = $1 ORDER BY sort_order ASC, created_at ASC',
+      [event.id],
+    );
+    return response.json({ event: serializeEvent(event, galleryRows.map((row) => row.id)) });
   });
 
   router.put('/:id', acceptsSameOrigin, async (request, response, next) => {
@@ -186,23 +218,35 @@ export function createEventsRouter(database) {
     response.locals.existingStatus = event.status;
     next();
   }, uploads, readDraft, async (request, response) => {
-    const { organization, draft, slug, removeBanner, removeLogo, existingStatus } = response.locals;
+    const { organization, draft, slug, removeBanner, removeLogo, existingStatus, galleryBuffers } = response.locals;
     const nextSlug = existingStatus === 'draft' ? slug : '';
     try {
       const { rows: [event] } = await database.query(
         `UPDATE events SET
            title = $3, description = $4, category = $5, event_date = $6, start_time = $7,
            end_time = $8, time_zone = $9, mode = $10, venue = $11, meeting_url = $12,
-           organizer_name = $13, contact_email = $14, contact_phone = $15,
-           banner_image = CASE WHEN $18 THEN NULL ELSE COALESCE($16, banner_image) END,
-           logo_image = CASE WHEN $19 THEN NULL ELSE COALESCE($17, logo_image) END,
-           slug = COALESCE(NULLIF($20, ''), slug),
+           promo_video_url = $13, organizer_name = $14, contact_email = $15, contact_phone = $16,
+           banner_image = CASE WHEN $19 THEN NULL ELSE COALESCE($17, banner_image) END,
+           logo_image = CASE WHEN $20 THEN NULL ELSE COALESCE($18, logo_image) END,
+           slug = COALESCE(NULLIF($21, ''), slug),
            updated_at = now()
          WHERE id = $1 AND organization_id = $2 AND status <> 'cancelled' RETURNING ${eventColumns}`,
         [request.params.id, organization.id, ...draft, removeBanner, removeLogo, nextSlug],
       );
       if (!event) return response.status(409).json({ message: 'This event changed. Reopen it and try again.' });
-      return response.json({ event: serializeEvent(event) });
+
+      for (let i = 0; i < galleryBuffers.length; i++) {
+        await database.query(
+          'INSERT INTO event_gallery_images (event_id, image_data, sort_order) VALUES ($1, $2, $3)',
+          [event.id, galleryBuffers[i], i],
+        );
+      }
+
+      const { rows: galleryRows } = await database.query(
+        'SELECT id FROM event_gallery_images WHERE event_id = $1 ORDER BY sort_order ASC, created_at ASC',
+        [event.id],
+      );
+      return response.json({ event: serializeEvent(event, galleryRows.map((row) => row.id)) });
     } catch (error) {
       if (error.code === '23505') {
         return response.status(409).json({
@@ -212,6 +256,31 @@ export function createEventsRouter(database) {
       }
       throw error;
     }
+  });
+
+  router.get('/:id/gallery/:imageId', async (request, response) => {
+    if (!uuidPattern.test(request.params.imageId)) return notFound(response);
+    const { rows: [row] } = await database.query(
+      `SELECT g.image_data AS image
+       FROM event_gallery_images g
+       JOIN events e ON e.id = g.event_id
+       WHERE g.id = $1 AND e.id = $2 AND e.organization_id = $3`,
+      [request.params.imageId, request.params.id, response.locals.organization.id],
+    );
+    if (!row?.image) return notFound(response);
+    return response.set('X-Content-Type-Options', 'nosniff').type('image/webp').send(row.image);
+  });
+
+  router.delete('/:id/gallery/:imageId', acceptsSameOrigin, async (request, response) => {
+    if (!uuidPattern.test(request.params.imageId)) return notFound(response);
+    const { rowCount } = await database.query(
+      `DELETE FROM event_gallery_images g
+       USING events e
+       WHERE g.id = $1 AND g.event_id = e.id AND e.id = $2 AND e.organization_id = $3`,
+      [request.params.imageId, request.params.id, response.locals.organization.id],
+    );
+    if (!rowCount) return notFound(response);
+    return response.status(204).end();
   });
 
   router.delete('/:id', acceptsSameOrigin, async (request, response) => {
