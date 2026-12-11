@@ -5,10 +5,12 @@ import { AuthPage } from './AuthPage.jsx';
 import { ConnectionStatus } from './ConnectionStatus.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
+import { LandingPageBuilder } from './landingPages/LandingPageBuilder.jsx';
 import { WorkspaceLayout } from './WorkspaceLayout.jsx';
 import { authRequest } from './auth.js';
 import './styles.css';
 import './events/events.css';
+import './landingPages/landing-page.css';
 
 function App() {
   const [account, setAccount] = useState({ status: 'loading' });
@@ -69,6 +71,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/new" element={<EventEditor organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/:id/edit" element={<EditEventPage organization={account.organization} onUnauthorized={signOut} />} />
+          <Route path="/events/:id/builder" element={<LandingPageBuilder onUnauthorized={signOut} />} />
         </Route>
         <Route path="*" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
       </>
