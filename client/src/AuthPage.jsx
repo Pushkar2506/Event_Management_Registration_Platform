@@ -92,7 +92,9 @@ export function AuthPage({ signup = false, onAuthenticated }) {
   return (
     <main className="auth-shell">
       <header className="auth-scene">
-        <WorkspaceBrand />
+        <Link to="/" aria-label="EventFlow home">
+          <WorkspaceBrand />
+        </Link>
         <p className="auth-scene-title">Your event workspace</p>
       </header>
 

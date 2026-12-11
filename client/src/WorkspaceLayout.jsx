@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { authRequest } from './auth.js';
 import { WorkspaceBrand } from './WorkspaceBrand.jsx';
 
-export function WorkspaceLayout({ onSignedOut }) {
+export function WorkspaceLayout({ organization, onSignedOut }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,6 +77,13 @@ export function WorkspaceLayout({ onSignedOut }) {
         </nav>
 
         <div className="workspace-sidebar-footer">
+          {organization?.id && (
+            <div className="workspace-org-badge">
+              <p className="workspace-org-badge-name">{organization.name}</p>
+              <p className="workspace-org-badge-label">Organization ID</p>
+              <code className="workspace-org-badge-id" title={organization.id}>{organization.id}</code>
+            </div>
+          )}
           <button className="workspace-sidebar-signout" type="button" onClick={signOut} disabled={pending}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -106,12 +113,9 @@ export function WorkspaceLayout({ onSignedOut }) {
               </Link>
               <span className="workspace-topbar-title hidden sm:inline">Organizer Console</span>
             </div>
-            <nav className="dashboard-nav" aria-label="Account">
+            <nav className="dashboard-nav" aria-label="Quick actions">
               <Link className="text-link text-sm" to="/status">Status</Link>
               <Link className="primary-button" to="/events/new">+ New Event</Link>
-              <button className="quiet-button" type="button" onClick={signOut} disabled={pending}>
-                {pending ? 'Signing out…' : 'Sign out'}
-              </button>
             </nav>
           </div>
         </header>

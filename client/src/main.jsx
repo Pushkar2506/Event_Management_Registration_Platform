@@ -6,6 +6,7 @@ import { ConnectionStatus } from './ConnectionStatus.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
 import { FormBuilder } from './forms/FormBuilder.jsx';
+import { LandingPage } from './LandingPage.jsx';
 import { LandingPageBuilder } from './landingPages/LandingPageBuilder.jsx';
 import { WorkspaceBrand } from './WorkspaceBrand.jsx';
 import { WorkspaceLayout } from './WorkspaceLayout.jsx';
@@ -75,6 +76,7 @@ function App() {
   } else {
     accountRoutes = (
       <>
+        <Route path="/" element={<LandingPage signedIn={signedIn} />} />
         <Route path="/login" element={signedIn
           ? <Navigate to="/dashboard" replace />
           : <AuthPage key="login" onAuthenticated={signIn} />}
@@ -83,14 +85,14 @@ function App() {
           ? <Navigate to="/dashboard" replace />
           : <AuthPage key="signup" signup onAuthenticated={signIn} />}
         />
-        <Route element={signedIn ? <WorkspaceLayout onSignedOut={signOut} /> : <Navigate to="/login" replace />}>
+        <Route element={signedIn ? <WorkspaceLayout organization={account.organization} onSignedOut={signOut} /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={<Dashboard organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/new" element={<EventEditor organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/:id/edit" element={<EditEventPage organization={account.organization} onUnauthorized={signOut} />} />
           <Route path="/events/:id/builder" element={<LandingPageBuilder onUnauthorized={signOut} />} />
           <Route path="/events/:id/form" element={<FormBuilder onUnauthorized={signOut} />} />
         </Route>
-        <Route path="*" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
+        <Route path="*" element={<Navigate to={signedIn ? '/dashboard' : '/'} replace />} />
       </>
     );
   }

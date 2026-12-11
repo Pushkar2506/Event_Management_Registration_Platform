@@ -11,6 +11,33 @@
   margin: 0;
 }
 
+.dashboard-welcome {
+  margin-bottom: 0.2rem;
+  color: var(--forest);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.dashboard-org-id-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+  padding: 0.3rem 0.65rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--muted-ink);
+}
+
+.dashboard-org-id-pill code {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

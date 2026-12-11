@@ -37,9 +37,14 @@ export function Dashboard({ organization, onUnauthorized }) {
     <main className="dashboard-container dashboard-content">
       <div className="dashboard-actions">
         <div>
+          <p className="dashboard-welcome">Welcome back, {organization.name}</p>
           <h1 className="display-title dashboard-title">Overview</h1>
           <p className="dashboard-subtitle">
             Monitor events, build landing pages, and track participant registrations.
+          </p>
+          <p className="dashboard-org-id-pill">
+            <span>Organization ID:</span>
+            <code>{organization.id}</code>
           </p>
         </div>
         <Link className="primary-button" to="/events/new">+ Create New Event</Link>
