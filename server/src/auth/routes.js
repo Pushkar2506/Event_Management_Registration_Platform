@@ -177,7 +177,7 @@ export function createAuthRouter(database) {
       return response.status(error.status).json({ message: 'The request is invalid or exceeds the size limit.' });
     }
 
-    console.error('Organization account request failed.', error.code ?? error.name);
+    console.error('Organization account request failed.', error.code ?? error.message ?? error.name);
     return response.status(500).json({ message: 'We could not complete the request. Please try again.' });
   });
 

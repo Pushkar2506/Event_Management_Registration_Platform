@@ -7,6 +7,7 @@ import { Dashboard } from './Dashboard.jsx';
 import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
 import { FormBuilder } from './forms/FormBuilder.jsx';
 import { LandingPageBuilder } from './landingPages/LandingPageBuilder.jsx';
+import { WorkspaceBrand } from './WorkspaceBrand.jsx';
 import { WorkspaceLayout } from './WorkspaceLayout.jsx';
 import { authRequest } from './auth.js';
 import './styles.css';
@@ -38,22 +39,36 @@ function App() {
   if (account.status === 'loading' || account.status === 'unavailable') {
     accountRoutes = (
       <Route path="*" element={
-        <main className="grid min-h-svh place-items-center px-5 py-12">
-          <section className="status-card">
-            {account.status === 'loading' ? (
-              <p role="status">Checking your session…</p>
-            ) : (
-              <>
-                <h1 className="display-title text-3xl">Account services are unavailable</h1>
-                <button className="primary-button mt-5" type="button" onClick={() => {
+        <main className="session-screen">
+          {account.status === 'loading' ? (
+            <div className="session-loader" role="status" aria-live="polite" aria-busy="true">
+              <WorkspaceBrand />
+              <div className="session-progress" aria-hidden="true">
+                <span className="session-progress-bar" />
+              </div>
+              <p className="session-caption">Preparing your workspace…</p>
+            </div>
+          ) : (
+            <section className="status-card session-error-card" aria-labelledby="service-unavailable-heading">
+              <WorkspaceBrand />
+              <h1 id="service-unavailable-heading" className="display-title text-3xl mt-5">
+                Account services are unavailable
+              </h1>
+              <p className="field-help mt-2">
+                We could not verify your session right now. Please check your connection and try again.
+              </p>
+              <button
+                className="primary-button mt-5"
+                type="button"
+                onClick={() => {
                   setAccount({ status: 'loading' });
                   setAttempt((current) => current + 1);
-                }}>
-                  Try again
-                </button>
-              </>
-            )}
-          </section>
+                }}
+              >
+                Try again
+              </button>
+            </section>
+          )}
         </main>
       } />
     );

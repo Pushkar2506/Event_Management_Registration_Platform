@@ -3,7 +3,7 @@ import pg from 'pg';
 export function databaseOptions(connectionString) {
   return {
     connectionString,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 15_000,
   };
 }
 
@@ -12,7 +12,7 @@ export function createDatabasePool(connectionString) {
 
   const pool = new pg.Pool({
     ...databaseOptions(connectionString),
-    query_timeout: 5_000,
+    query_timeout: 15_000,
   });
 
   pool.on('error', (error) => {

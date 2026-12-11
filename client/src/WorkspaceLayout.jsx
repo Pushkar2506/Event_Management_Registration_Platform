@@ -37,7 +37,7 @@ export function WorkspaceLayout({ onSignedOut }) {
         aria-label="Workspace navigation"
       >
         <div className="workspace-sidebar-header">
-          <Link to="/dashboard" aria-label="Event Management Platform dashboard">
+          <Link to="/dashboard" aria-label="EventFlow dashboard">
             <WorkspaceBrand />
           </Link>
           <button
@@ -50,21 +50,40 @@ export function WorkspaceLayout({ onSignedOut }) {
           </button>
         </div>
 
+        <p className="workspace-sidebar-section-label">Workspace</p>
         <nav className="workspace-sidebar-nav" aria-label="Primary">
           <NavLink to="/dashboard" end className="workspace-nav-link" onClick={() => setMenuOpen(false)}>
-            Overview
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1.5" />
+              <rect x="14" y="3" width="7" height="5" rx="1.5" />
+              <rect x="14" y="12" width="7" height="9" rx="1.5" />
+              <rect x="3" y="16" width="7" height="5" rx="1.5" />
+            </svg>
+            <span>Overview</span>
           </NavLink>
           <NavLink to="/events/new" className="workspace-nav-link" onClick={() => setMenuOpen(false)}>
-            Create event
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg>
+            <span>Create Event</span>
           </NavLink>
           <NavLink to="/status" className="workspace-nav-link" onClick={() => setMenuOpen(false)}>
-            Connection status
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+            <span>System Status</span>
           </NavLink>
         </nav>
 
         <div className="workspace-sidebar-footer">
-          <button className="quiet-button w-full" type="button" onClick={signOut} disabled={pending}>
-            {pending ? 'Signing out…' : 'Sign out'}
+          <button className="workspace-sidebar-signout" type="button" onClick={signOut} disabled={pending}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span>{pending ? 'Signing out…' : 'Sign out'}</span>
           </button>
         </div>
       </aside>
@@ -82,12 +101,14 @@ export function WorkspaceLayout({ onSignedOut }) {
               >
                 Menu
               </button>
-              <Link className="workspace-topbar-brand" to="/dashboard" aria-label="Event Management Platform dashboard">
+              <Link className="workspace-topbar-brand" to="/dashboard" aria-label="EventFlow dashboard">
                 <WorkspaceBrand />
               </Link>
+              <span className="workspace-topbar-title hidden sm:inline">Organizer Console</span>
             </div>
             <nav className="dashboard-nav" aria-label="Account">
-              <Link className="text-link text-sm" to="/status">Connection status</Link>
+              <Link className="text-link text-sm" to="/status">Status</Link>
+              <Link className="primary-button" to="/events/new">+ New Event</Link>
               <button className="quiet-button" type="button" onClick={signOut} disabled={pending}>
                 {pending ? 'Signing out…' : 'Sign out'}
               </button>

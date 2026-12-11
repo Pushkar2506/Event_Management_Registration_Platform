@@ -30,13 +30,15 @@ function isPastEvent(event, now) {
 
 function EventGroup({ headingId, title, events, emptyMessage }) {
   return (
-    <section className="event-section" aria-labelledby={headingId}>
-      <div className="section-heading-row">
-        <h2 id={headingId} className="display-title text-3xl">{title}</h2>
-        <span className="section-count">{events.length}</span>
+    <section className="dashboard-panel" aria-labelledby={headingId}>
+      <div className="dashboard-panel-header">
+        <div className="section-heading-row">
+          <h2 id={headingId} className="dashboard-panel-title">{title}</h2>
+          <span className="section-count">{events.length}</span>
+        </div>
       </div>
       {events.length ? (
-        <ul className="event-list">
+        <ul className="event-list-flush">
           {events.map((event) => (
             <li className="event-list-item" key={event.id}>
               <div className="min-w-0">
@@ -56,11 +58,11 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
                   Landing page
                 </Link>
                 <Link className="quiet-button" to={`/events/${event.id}/form`} aria-label={`Registration form builder: ${event.title}`}>
-                  Registration form
+                  Form
                 </Link>
                 {event.status === 'draft' && (
                   <Link className="quiet-button" to={`/events/${event.id}/edit`} aria-label={`Edit draft: ${event.title}`}>
-                    Edit draft
+                    Edit
                   </Link>
                 )}
               </div>
@@ -68,7 +70,7 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
           ))}
         </ul>
       ) : (
-        <p className="event-placeholder">{emptyMessage}</p>
+        <p className="event-placeholder-inner">{emptyMessage}</p>
       )}
     </section>
   );
@@ -77,18 +79,22 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
 export function EventList({ result, onRetry }) {
   if (result.status === 'loading') {
     return (
-      <section className="event-section" aria-labelledby="events-loading-heading">
-        <h2 id="events-loading-heading" className="display-title text-3xl">Events</h2>
-        <p className="event-placeholder" role="status">Loading events…</p>
+      <section className="dashboard-panel" aria-labelledby="events-loading-heading">
+        <div className="dashboard-panel-header">
+          <h2 id="events-loading-heading" className="dashboard-panel-title">Events</h2>
+        </div>
+        <p className="event-placeholder-inner" role="status">Loading events…</p>
       </section>
     );
   }
 
   if (result.status === 'error') {
     return (
-      <section className="event-section" aria-labelledby="events-error-heading">
-        <h2 id="events-error-heading" className="display-title text-3xl">Events</h2>
-        <div className="event-placeholder">
+      <section className="dashboard-panel" aria-labelledby="events-error-heading">
+        <div className="dashboard-panel-header">
+          <h2 id="events-error-heading" className="dashboard-panel-title">Events</h2>
+        </div>
+        <div className="event-placeholder-inner">
           <p role="alert">{result.message}</p>
           <button type="button" className="quiet-button mt-3" onClick={onRetry}>Try again</button>
         </div>
@@ -108,12 +114,12 @@ export function EventList({ result, onRetry }) {
   past.reverse();
 
   return (
-    <>
+    <div className="grid gap-5">
       <EventGroup
         headingId="upcoming-events-heading"
         title="Upcoming events"
         events={upcoming}
-        emptyMessage="No upcoming events yet. Create a new event to get started."
+        emptyMessage="No upcoming events yet. Click + Create New Event to get started."
       />
       <EventGroup
         headingId="past-events-heading"
@@ -121,6 +127,6 @@ export function EventList({ result, onRetry }) {
         events={past}
         emptyMessage="No past events yet."
       />
-    </>
+    </div>
   );
 }

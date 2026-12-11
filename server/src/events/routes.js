@@ -230,7 +230,7 @@ export function createEventsRouter(database) {
     if (error instanceof multer.MulterError || error.status === 400) {
       return response.status(400).json({ message: 'The event form is invalid or exceeds the size limit.' });
     }
-    console.error('Event request failed.', error.code ?? error.name);
+    console.error('Event request failed.', error.code ?? error.message ?? error.name);
     return response.status(500).json({ message: 'Could not save or load the event. Please try again.' });
   });
 
