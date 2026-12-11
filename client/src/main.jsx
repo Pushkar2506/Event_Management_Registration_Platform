@@ -1,11 +1,13 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthPage } from './AuthPage.jsx';
 import { ConnectionStatus } from './ConnectionStatus.jsx';
 import { Dashboard } from './Dashboard.jsx';
+import { WorkspaceLayout } from './WorkspaceLayout.jsx';
 import { authRequest } from './auth.js';
 import './styles.css';
+import './events/events.css';
 
 function App() {
   const [account, setAccount] = useState({ status: 'loading' });
@@ -26,7 +28,7 @@ function App() {
 
   const signedIn = account.status === 'signed-in';
   const signIn = (organization) => setAccount({ status: 'signed-in', organization });
-  const signOut = () => setAccount({ status: 'signed-out' });
+  const signOut = useCallback(() => setAccount({ status: 'signed-out' }), []);
 
   let accountRoutes;
   if (account.status === 'loading' || account.status === 'unavailable') {
@@ -62,10 +64,9 @@ function App() {
           ? <Navigate to="/dashboard" replace />
           : <AuthPage key="signup" signup onAuthenticated={signIn} />}
         />
-        <Route path="/dashboard" element={signedIn
-          ? <Dashboard organization={account.organization} onSignedOut={signOut} />
-          : <Navigate to="/login" replace />}
-        />
+        <Route element={signedIn ? <WorkspaceLayout onSignedOut={signOut} /> : <Navigate to="/login" replace />}>
+          <Route path="/dashboard" element={<Dashboard organization={account.organization} onUnauthorized={signOut} />} />
+        </Route>
         <Route path="*" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
       </>
     );

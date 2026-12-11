@@ -1,13 +1,10 @@
 import multer from 'multer';
-import sharp from 'sharp';
-
-const maxLogoSize = 2 * 1024 * 1024;
-const allowedFormats = new Set(['jpeg', 'png', 'webp']);
+import { maxImageSize, normalizeImage } from '../images.js';
 
 export const uploadLogo = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: maxLogoSize,
+    fileSize: maxImageSize,
     files: 1,
     fields: 5,
     parts: 7,
@@ -16,19 +13,6 @@ export const uploadLogo = multer({
   },
 }).single('logo');
 
-export async function normalizeLogo(file) {
-  if (!file) return null;
-
-  const image = sharp(file.buffer, { limitInputPixels: 16_000_000, failOn: 'warning' });
-  const { format } = await image.metadata();
-
-  if (!allowedFormats.has(format)) {
-    throw new Error('Unsupported organization logo format.');
-  }
-
-  return image
-    .rotate()
-    .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 85 })
-    .toBuffer();
+export function normalizeLogo(file) {
+  return normalizeImage(file, { width: 512, height: 512 });
 }

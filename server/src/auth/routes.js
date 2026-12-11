@@ -1,6 +1,7 @@
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
+import { acceptsSameOrigin } from '../request.js';
 import { normalizeLogo, uploadLogo } from './logos.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import {
@@ -16,17 +17,6 @@ import {
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^\+?[0-9().\s-]+$/;
 const text = (value) => typeof value === 'string' ? value.trim() : '';
-
-function acceptsSameOrigin(request, response, next) {
-  const origin = request.get('origin');
-  const expectedOrigin = process.env.APP_ORIGIN || `${request.protocol}://${request.get('host')}`;
-
-  if (request.get('sec-fetch-site') === 'cross-site' || (origin && origin !== expectedOrigin)) {
-    return response.status(403).json({ message: 'This request must come from the app.' });
-  }
-
-  next();
-}
 
 function submissionLimit(limit) {
   return rateLimit({
