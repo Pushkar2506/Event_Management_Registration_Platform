@@ -9,7 +9,11 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       proxy: {
-        '/api': `http://127.0.0.1:${API_PORT}`,
+        '/api': {
+          target: `http://127.0.0.1:${API_PORT}`,
+          // Express compares the browser origin with the incoming host.
+          changeOrigin: false,
+        },
       },
     },
   };

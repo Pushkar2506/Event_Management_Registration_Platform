@@ -1,5 +1,457 @@
 @import "tailwindcss";
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased;
+  margin: 0;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  --canvas: #f4f5ef;
+  --paper: #fff;
+  --ink: #182720;
+  --muted-ink: #516258;
+  --line: #d9dfd7;
+  --forest: #153c2d;
+  --forest-deep: #10281e;
+  --accent: #dbeaa9;
+  --focus: #31674d;
+}
+
+:where(a, button, input, textarea):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.display-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+
+.workspace-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: fit-content;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.workspace-brand-mark {
+  display: grid;
+  width: 2.15rem;
+  height: 2.15rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--forest-deep);
+  background: var(--accent);
+  border-radius: 0.65rem;
+}
+
+.workspace-brand-mark > span {
+  width: 0.95rem;
+  height: 0.8rem;
+  border: 1.5px solid currentColor;
+  border-top-width: 3px;
+  border-radius: 0.18rem;
+}
+
+.auth-shell {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 1rem;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.auth-scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4rem;
+  min-height: 28rem;
+  padding: clamp(1.5rem, 4vw, 4rem);
+  color: #fff;
+  background:
+    linear-gradient(180deg, #0c2119b3, transparent 31%, transparent 52%, #0c2119ec 95%),
+    url("/event-auditorium.webp") center 50% / cover,
+    var(--forest-deep);
+  border-radius: 1.4rem;
+}
+
+.auth-scene-title {
+  max-width: 12ch;
+  font: 400 clamp(2.45rem, 5.15vw, 5.4rem) / 0.99 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.065em;
+  text-wrap: balance;
+}
+
+.auth-panel {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(1.5rem, 3vw, 3.5rem) clamp(1rem, 3.5vw, 3rem);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+}
+
+.auth-content {
+  width: min(100%, 28rem);
+  min-width: 0;
+}
+
+.auth-switch {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+}
+
+.auth-switch a {
+  padding: 0.45rem 0.85rem;
+  color: var(--muted-ink);
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.auth-switch a:hover {
+  color: var(--forest);
+}
+
+.auth-switch a[aria-current="page"] {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px #18272013;
+}
+
+.auth-heading {
+  margin-block: 1.45rem 1.35rem;
+  font-size: clamp(2rem, 4vw, 3.65rem);
+  text-wrap: balance;
+}
+
+.auth-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.auth-contact-fields {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.field-optional, .field-help {
+  color: var(--muted-ink);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.field-control {
+  position: relative;
+  margin-top: 0.35rem;
+}
+
+.field-help {
+  margin-top: 0.3rem;
+}
+
+.form-input {
+  display: block;
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #a9b7ab;
+  border-radius: 0.6rem;
+  font-size: 1rem;
+}
+
+.form-input[aria-invalid="true"] {
+  border-color: #aa362d;
+}
+
+.form-input-with-action {
+  padding-right: 5.35rem;
+}
+
+.field-action {
+  position: absolute;
+  inset: 0.3rem 0.35rem 0.3rem auto;
+  padding-inline: 0.75rem;
+  border-radius: 0.4rem;
+  color: var(--forest);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.field-action:hover {
+  background: var(--canvas);
+}
+
+.form-input[type="file"] {
+  background: #f7f9f3;
+  border-style: dashed;
+}
+
+.form-input::file-selector-button {
+  margin-right: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  color: var(--forest);
+  background: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.form-alert {
+  padding: 0.65rem 0.8rem;
+  color: #872d25;
+  background: #fff2ec;
+  border: 1px solid #f0c6bd;
+  border-radius: 0.55rem;
+  font-size: 0.875rem;
+}
+
+.field-error {
+  color: #9b2d24;
+}
+
+.primary-button, .quiet-button {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-button {
+  color: #fff;
+  background: var(--forest);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: var(--forest-deep);
+}
+
+.quiet-button {
+  color: var(--forest);
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+.quiet-button:hover:not(:disabled) {
+  background: var(--canvas);
+}
+
+:is(.primary-button, .quiet-button):disabled {
+  opacity: 0.66;
+  cursor: wait;
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 2.9rem;
+  margin-top: 0.15rem;
+}
+
+.text-link {
+  color: var(--forest);
+  font-weight: 650;
+  text-underline-offset: 0.2em;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.dashboard-header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.dashboard-container {
+  width: min(100% - 3rem, 71rem);
+  margin-inline: auto;
+}
+
+.dashboard-header-inner, .dashboard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+}
+
+.dashboard-header-inner {
+  justify-content: space-between;
+  padding-block: 0.9rem;
+}
+
+.dashboard-content {
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+.dashboard-title {
+  margin-bottom: 1.15rem;
+  font-size: clamp(2.15rem, 4vw, 4rem);
+}
+
+.profile-card {
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+}
+
+.profile-banner {
+  display: flex;
+  min-height: 12rem;
+  align-items: center;
+  gap: 1.15rem;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  color: #fff;
+  background:
+    linear-gradient(90deg, var(--forest-deep) 20%, #10281eeb 49%, #10281e4d),
+    url("/event-auditorium.webp") right 48% / cover,
+    var(--forest-deep);
+}
+
+.profile-logo {
+  display: grid;
+  width: clamp(3.25rem, 7vw, 5.25rem);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  color: var(--forest);
+  background: var(--accent);
+  border-radius: 0.85rem;
+  font: 400 2rem / 1 Georgia, "Times New Roman", serif;
+}
+
+img.profile-logo {
+  padding: 0.3rem;
+  background: var(--paper);
+  object-fit: contain;
+}
+
+.profile-name {
+  font-size: clamp(1.8rem, 4vw, 3.7rem);
+  overflow-wrap: anywhere;
+}
+
+.profile-details {
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+}
+
+.profile-description {
+  max-width: 72ch;
+  color: var(--muted-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-contacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin-top: 1.35rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.profile-contacts dt {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.profile-contacts dd {
+  margin-top: 0.25rem;
+  color: var(--muted-ink);
+  overflow-wrap: anywhere;
+}
+
+.status-card {
+  width: min(100%, 35rem);
+  padding: clamp(1.4rem, 5vw, 3rem);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+}
+
+@media (min-width: 52rem) {
+  .auth-contact-fields:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+  }
+}
+
+@media (max-width: 48rem) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 0.6rem;
+    padding: 0.65rem;
+  }
+
+  .auth-scene {
+    min-height: 11rem;
+    gap: 1rem;
+    padding: 1.2rem;
+    background-position: center, center 48%;
+    border-radius: 1rem;
+  }
+
+  .auth-scene-title {
+    max-width: 18ch;
+    font-size: clamp(1.65rem, 6.3vw, 2.65rem);
+    letter-spacing: -0.045em;
+  }
+
+  .auth-panel {
+    align-items: start;
+    border-radius: 1rem;
+  }
+}
+
+@media (max-width: 32rem) {
+  .dashboard-container {
+    width: calc(100% - 2rem);
+  }
+
+  .profile-banner {
+    min-height: 9rem;
+  }
+
+  .profile-contacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

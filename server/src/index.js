@@ -1,4 +1,5 @@
 import express from 'express';
+import { createAuthRouter } from './auth/routes.js';
 import { createDatabasePool } from './db.js';
 
 const port = Number(process.env.PORT || 3000);
@@ -11,6 +12,7 @@ const database = createDatabasePool(process.env.DATABASE_URL);
 const app = express();
 
 app.disable('x-powered-by');
+app.use('/api/auth', createAuthRouter(database));
 
 app.get('/api/health/live', (_request, response) => {
   response.json({ status: 'ok' });
