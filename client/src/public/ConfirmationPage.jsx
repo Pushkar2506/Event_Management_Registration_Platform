@@ -48,7 +48,7 @@ export function ConfirmationPage() {
       name: state.registration.participantName,
       ticket: state.registration.ticketCategoryName,
     });
-    QRCode.toCanvas(qrCanvasRef.current, qrPayload, { width: 156, margin: 1 }).catch(() => {});
+    QRCode.toCanvas(qrCanvasRef.current, qrPayload, { width: 156, margin: 1 }).catch(() => { });
   }, [state]);
 
   if (state.status === 'loading') {
