@@ -71,8 +71,8 @@ Running `npm run db:seed` creates an idempotent demo organizer account and a pub
 - **Sample Public Event**: `/event/techfest-2027`
 
 Platform Admin login (`/admin`, configurable via `server/.env`):
-- **Admin Email**: `admin@eventflow.test`
-- **Admin Password**: `AdminPlatform2026!`
+- **Admin Email**: `admin1234@gmail.com`
+- **Admin Password**: `admin1234`
 
 You can also create a new organization anytime at `/signup`.
 

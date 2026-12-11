@@ -6,7 +6,7 @@ import { acceptsSameOrigin } from '../request.js';
 const ADMIN_COOKIE = 'eventflow_admin_session';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const EPHEMERAL_SECRET = randomBytes(32).toString('hex');
-const DEMO_PASSWORD = 'AdminPlatform2026!';
+const DEMO_PASSWORD = 'admin1234';
 
 function getAdminSecret() {
   return process.env.ADMIN_SESSION_SECRET || process.env.DATABASE_URL || EPHEMERAL_SECRET;
@@ -14,7 +14,7 @@ function getAdminSecret() {
 
 function getAdminCredentials() {
   return {
-    email: (process.env.ADMIN_EMAIL || 'admin@eventflow.test').trim().toLowerCase(),
+    email: (process.env.ADMIN_EMAIL || 'admin1234@gmail.com').trim().toLowerCase(),
     password: process.env.ADMIN_PASSWORD || DEMO_PASSWORD,
   };
 }
