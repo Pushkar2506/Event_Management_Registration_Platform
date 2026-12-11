@@ -334,7 +334,7 @@ export function EventManagePage({ onUnauthorized }) {
               <tbody>
                 {participants.map((participant) => (
                   <tr key={participant.id} className="border-b border-slate-100 hover:bg-slate-50">
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-indigo-700 whitespace-nowrap">
                       {participant.registrationCode}
                     </td>
                     <td className="py-3 px-4 font-semibold text-slate-900">{participant.participantName}</td>

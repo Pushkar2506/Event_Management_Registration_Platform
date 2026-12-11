@@ -110,7 +110,7 @@ export function ConfirmationPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Registration ID</p>
                 <p className="text-2xl font-bold font-mono text-slate-900 mt-0.5">{registration.registrationCode}</p>
               </div>
-              <div className="text-right">
+              <div className="sm:text-right">
                 <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Ticket Category</p>
                 <p className="text-sm font-bold text-slate-900 mt-0.5">{registration.ticketCategoryName} · Free</p>
               </div>

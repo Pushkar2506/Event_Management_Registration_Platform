@@ -1,61 +1,189 @@
-# Event Management & Registration Platform
+# EventFlow — Event Management & Registration Platform
 
-A full-stack hiring assignment for organizations to create events, publish custom landing pages, and manage free participant registrations. The current milestone includes organization accounts and private event drafts.
+A full-stack multi-tenant web application where organizations sign up, create events, build custom landing pages and dynamic registration forms without code, configure free ticket tiers with capacity limits, publish public `/event/:slug` pages, and manage participant registrations with CSV export.
 
-## Stack
+---
 
-- **React with Vite and Tailwind CSS** for the organizer and public interfaces.
-- **Node.js and Express** for the API.
-- **Neon PostgreSQL** for relational data and transactional capacity checks. The API uses `pg` and the project uses versioned migrations with `node-pg-migrate`.
+## Tech Stack & Architecture Choices
 
-## Local setup
+| Layer | Choice | Why |
+| --- | --- | --- |
+| **Frontend** | React 19, Vite, React Router, Tailwind CSS v4 | Fast SPA development, clean component composition for split-screen no-code builders, and responsive utility + custom CSS styling across mobile, tablet, and desktop. |
+| **Backend** | Node.js, Express 5, Multer, Sharp, Nodemailer | Lightweight REST API with strict HTTP-only cookie session middleware, multipart image normalization to WebP (`sharp`), and SMTP email delivery (`nodemailer`). |
+| **Database** | PostgreSQL (Neon) + `pg` + `node-pg-migrate` | **Relational integrity & atomic concurrency**: Events, landing pages, form fields, ticket categories, and registrations form a strict tenant-owned hierarchy (`organization_id`). PostgreSQL transactions with `SELECT ... FOR UPDATE` row locks guarantee that concurrent public registrations never overbook ticket categories or overall event capacity. |
 
-Use Node.js 22.13+ on the 22.x release line, or Node.js 24+, with npm. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+---
 
-```powershell
-npm ci
-if (-not (Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
+## Local Setup
+
+Use **Node.js 22.13+** (or **Node.js 24+**) with npm. On Windows PowerShell, use `npm.cmd` if `npm.ps1` execution is restricted.
+
+1. **Install dependencies**
+   ```powershell
+   npm ci
+   ```
+
+2. **Configure environment variables**
+   ```powershell
+   Copy-Item server/.env.example server/.env
+   ```
+   - Set `DATABASE_URL` in `server/.env` to your PostgreSQL (e.g., Neon) connection string. Set `DATABASE_MIGRATION_URL` if using a pooled URL for runtime.
+   - *(Optional)* Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` in `server/.env` to send live confirmation emails. When omitted, confirmation emails log safely to the server console without blocking registrations.
+   - *(Optional)* If you change `PORT` in `server/.env` from `3000`, copy `client/.env.example` to `client/.env` and set `API_PORT` to match.
+
+3. **Run database migrations & seed demo data**
+   ```powershell
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+4. **Start the development servers**
+   ```powershell
+   npm run dev
+   ```
+   - Frontend: `http://localhost:5173` (or next available Vite port; proxies `/api` to Express on port `3000`).
+   - Backend API: `http://127.0.0.1:3000` (`GET /api/health/live`, `GET /api/health`).
+
+5. **Lint & production build**
+   ```powershell
+   npm run lint
+   npm run build
+   ```
+
+---
+
+## Test Credentials
+
+Running `npm run db:seed` creates an idempotent demo organizer account and a published sample event:
+
+- **Email**: `demo@eventflow.test`
+- **Password**: `DemoOrganizer2026!`
+- **Sample Public Event**: `/event/techfest-2027`
+
+You can also create a new organization anytime at `/signup`.
+
+---
+
+## Database Schema & ER Diagram
+
+```mermaid
+erDiagram
+  ORGANIZATIONS ||--o{ ORGANIZATION_SESSIONS : "has sessions"
+  ORGANIZATIONS ||--o{ EVENTS : "owns"
+  EVENTS ||--o| LANDING_PAGES : "customizes"
+  EVENTS ||--o{ FORM_FIELDS : "defines schema"
+  EVENTS ||--o{ TICKET_CATEGORIES : "offers tiers"
+  EVENTS ||--o{ REGISTRATIONS : "collects"
+  TICKET_CATEGORIES ||--o{ REGISTRATIONS : "assigns"
+
+  ORGANIZATIONS {
+    uuid id PK
+    text name
+    text email
+    text phone
+    text password_hash
+    bytea logo_image
+    text description
+    timestamptz created_at
+  }
+
+  ORGANIZATION_SESSIONS {
+    bytea token_hash PK
+    uuid organization_id FK
+    timestamptz expires_at
+  }
+
+  EVENTS {
+    uuid id PK
+    uuid organization_id FK
+    text title
+    text slug
+    text description
+    text category
+    date event_date
+    time start_time
+    time end_time
+    text time_zone
+    text mode
+    text venue
+    text meeting_url
+    text status
+    timestamptz registration_start
+    timestamptz registration_end
+    int max_registrations
+  }
+
+  LANDING_PAGES {
+    uuid id PK
+    uuid event_id FK
+    text template_id
+    jsonb theme_config
+    text headline
+    text subheadline
+    text description
+    jsonb highlights
+    jsonb sections
+    bytea custom_banner_image
+  }
+
+  FORM_FIELDS {
+    uuid id PK
+    uuid event_id FK
+    text label
+    text field_key
+    text type
+    boolean required
+    jsonb options
+    int sort_order
+  }
+
+  TICKET_CATEGORIES {
+    uuid id PK
+    uuid event_id FK
+    text name
+    int quantity
+    int sort_order
+  }
+
+  REGISTRATIONS {
+    uuid id PK
+    text registration_code
+    uuid event_id FK
+    uuid ticket_category_id FK
+    text ticket_category_name
+    text participant_name
+    text participant_email
+    text participant_phone
+    jsonb responses
+    timestamptz created_at
+  }
 ```
 
-Open your development project in the Neon Console, choose **Connect**, and copy the PostgreSQL connection string into `DATABASE_URL` in `server/.env`. Use a direct connection for `DATABASE_MIGRATION_URL` if the app uses a pooled URL. A single direct connection string in `DATABASE_URL` works for local setup. Keep the TLS options from Neon and leave the real `.env` files out of Git.
+---
 
-```powershell
-npm run db:migrate
-npm run dev
-```
+## Features Completed vs. Skipped
 
-Open [the React app](http://localhost:5173). Vite proxies `/api` to Express on port 3000. If you change `PORT` in `server/.env`, copy `client/.env.example` to `client/.env` and set `API_PORT` to the same port.
+### Completed (All Core Modules 1–9 & UI/UX Module 11)
+- **Module 1 — Organization Registration & Auth**: Signup with optional logo upload, login, logout, salted password hashing, HTTP-only cookie sessions, and strict server-side `organization_id` tenant isolation.
+- **Module 2 — Organization Dashboard**: Dark SaaS sidebar + topbar, KPI summary cards (total events, active events, total registrations), upcoming vs. past event splits, recent registrations feed, and quick actions.
+- **Module 3 — Event Creation & Media Upload**: 3-step event creation/editing flow, custom URL slug editor with live availability check, and banner/logo WebP uploads.
+- **Module 4 — Landing Page Builder**: Split-screen no-code editor + live preview + full-page preview modal; supports all 7 sections (About, Schedule, Speakers, Sponsors, Venue, FAQs, Contact) with add/remove/toggle/reorder, highlights, custom hero banner, color presets/pickers, and font pairings.
+- **Module 5 — Dynamic Registration Form Builder**: 11 quick-add presets, custom fields, all 9 core field types (`short_text`, `long_text`, `email`, `phone`, `number`, `dropdown`, `radio`, `checkbox`, `date`), custom options editor, mandatory/optional toggle, reordering, and shared client + server validation.
+- **Module 6 — Ticket Categories & Capacity**: Multiple free ticket tiers, per-tier quantities, overall max registration cap, registration open/close window, and live remaining seat display.
+- **Module 7 — Publishing & Public Link**: Unauthenticated `/event/:slug` route with clear Draft/Not Found, Published, Closed, Sold Out, Ended, and Cancelled states, plus organizer Publish/Unpublish/Close controls.
+- **Module 8 — Participant Registration & Confirmation Email**: Atomic `FOR UPDATE` transaction preventing overbooking, unique `REG-YYYY-XXXXX` IDs, reloadable confirmation page (`/event/:slug/confirmation/:code`), and Nodemailer confirmation emails.
+- **Module 9 — Event Management Dashboard & CSV Export**: Per-event stats, per-tier seat breakdown, participant search (name/email/phone/ID), ticket & date filters, participant detail modal, RFC-4180 CSV export including dynamic form columns, and event lifecycle actions (edit, cancel, delete).
+- **Module 11 — UI/UX & Polish**: Responsive mobile/tablet/desktop layouts, branded session loader, and consistent loading/empty/error states.
 
-- `GET /api/health/live` checks that Express is running.
-- `GET /api/health` queries PostgreSQL and returns HTTP 200 when connected or HTTP 503 when the database connection is missing or unavailable.
-- `npm run lint` checks the frontend and backend.
-- `npm run build` writes the frontend build to `client/dist/`.
+### Skipped (Optional Bonus Items)
+- **Module 10 — Platform Admin Panel** (separate platform admin login and organization moderation).
+- **Bonus Enhancements**: QR code ticket generation, 2nd landing page template & drag-and-drop section reordering, registrations-over-time chart, file-upload form fields, and automated test suite.
 
-## Organization accounts
+---
 
-Open `/signup` to create an organization, or `/login` to sign in. Signup opens the protected dashboard immediately. Its **Connection status** link opens `/status`.
-
-- Use a password of 12 to 128 characters. Passwords are salted and hashed with scrypt.
-- An optional organization logo can be a JPG, PNG, or WebP up to 2 MB. The API checks the image, converts it to a thumbnail, and stores it in PostgreSQL.
-- Sessions last seven days. The browser holds an HTTP-only cookie, and PostgreSQL holds the token hash. Signing out revokes the current session. The Express API derives the signed-in organization from that session.
-- For an HTTPS deployment behind a reverse proxy, set `NODE_ENV=production` and `APP_ORIGIN` to the public app origin. The frontend and API use the same public origin.
-
-### Verify the account flow
-
-1. Create an account and refresh the dashboard. Confirm the organization profile and logo are still visible.
-2. Open `/dashboard` in a private window. It should redirect to `/login`, and `GET /api/auth/me` should return HTTP 401 without a session.
-3. Sign out, then try signing in with an incorrect password. The app should show an error. Sign in with the correct password to regain access.
-4. Try creating another account with the same email in different capitalization. The signup form should show an email conflict.
-
-## Database migrations
-
-`npm run db:migrate` applies pending migrations from `server/migrations/` and records each applied version in `schema_migrations`. The initial migration creates the `organizations` table with a case-insensitive unique email index. The account migration adds logo storage and the `organization_sessions` table. The event migration adds the organization-owned `events` table and a unique event slug.
-
-## Event drafts
-
-Sign in and select **Create event** on the dashboard. Enter the event details, choose a schedule and location, then add the organizer contact information and optional images. **Save draft** returns to the dashboard, where **Edit draft** opens the saved event. The URL slug is reserved when the draft is created and stays the same after renaming.
-
-- Events use a single calendar date and an explicit time zone. Start and end times are entered in that zone, and the end must be later on the same day.
-- An in-person event requires a venue. An online event requires an HTTP or HTTPS meeting URL.
-- Banner and logo uploads accept JPG, PNG, or WebP up to 2 MB per image. The API stores resized WebP images and allows only the owning organization to retrieve them.
-- The draft API exposes `GET /api/events`, `POST /api/events`, `GET /api/events/:id`, and `PUT /api/events/:id`. Send draft writes as multipart form data. Leaving an image out of an update keeps the saved copy.
+## Assumptions Made
+1. **Password Hashing & Policy**: Uses Node's built-in `crypto.scrypt` with per-password random salts and timing-safe comparison (instead of `bcryptjs`), enforcing a password length of **12 to 128 characters** for stronger security.
+2. **Free-Only Registrations**: All ticket categories represent free passes; no payment gateway integration is required.
+3. **Single-Day Event Schedule**: Each event uses a single calendar date (`event_date`) with `start_time < end_time` in an explicit IANA `time_zone`.
+4. **Media Storage**: Uploaded organization logos, event banners/logos, and custom landing-page banners are validated, resized to WebP via `sharp`, and stored as `bytea` in PostgreSQL to avoid external storage dependencies.
+5. **Email Delivery**: When SMTP credentials are not configured in `server/.env`, registration still succeeds and logs a confirmation preview to the API console.
