@@ -2,6 +2,7 @@ import express from 'express';
 import { createAuthRouter } from './auth/routes.js';
 import { createDashboardRouter } from './dashboard/routes.js';
 import { createDatabasePool } from './db.js';
+import { createEventsRouter } from './events/routes.js';
 
 const port = Number(process.env.PORT || 3000);
 
@@ -15,6 +16,7 @@ const app = express();
 app.disable('x-powered-by');
 app.use('/api/auth', createAuthRouter(database));
 app.use('/api/dashboard', createDashboardRouter(database));
+app.use('/api/events', createEventsRouter(database));
 
 app.get('/api/health/live', (_request, response) => {
   response.json({ status: 'ok' });

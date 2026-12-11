@@ -1,6 +1,6 @@
 # Event Management & Registration Platform
 
-A full-stack hiring assignment for organizations to create events, publish custom landing pages, and manage free participant registrations. The current milestone includes organization signup, login, logout, and a protected dashboard.
+A full-stack hiring assignment for organizations to create events, publish custom landing pages, and manage free participant registrations. The current milestone includes organization accounts and private event drafts.
 
 ## Stack
 
@@ -49,4 +49,13 @@ Open `/signup` to create an organization, or `/login` to sign in. Signup opens t
 
 ## Database migrations
 
-`npm run db:migrate` applies pending migrations from `server/migrations/` and records each applied version in `schema_migrations`. The initial migration creates the `organizations` table with a case-insensitive unique email index. The account migration adds logo storage and the `organization_sessions` table.
+`npm run db:migrate` applies pending migrations from `server/migrations/` and records each applied version in `schema_migrations`. The initial migration creates the `organizations` table with a case-insensitive unique email index. The account migration adds logo storage and the `organization_sessions` table. The event migration adds the organization-owned `events` table and a unique event slug.
+
+## Event drafts
+
+Sign in and select **Create event** on the dashboard. Enter the event details, choose a schedule and location, then add the organizer contact information and optional images. **Save draft** returns to the dashboard, where **Edit draft** opens the saved event. The URL slug is reserved when the draft is created and stays the same after renaming.
+
+- Events use a single calendar date and an explicit time zone. Start and end times are entered in that zone, and the end must be later on the same day.
+- An in-person event requires a venue. An online event requires an HTTP or HTTPS meeting URL.
+- Banner and logo uploads accept JPG, PNG, or WebP up to 2 MB per image. The API stores resized WebP images and allows only the owning organization to retrieve them.
+- The draft API exposes `GET /api/events`, `POST /api/events`, `GET /api/events/:id`, and `PUT /api/events/:id`. Send draft writes as multipart form data. Leaving an image out of an update keeps the saved copy.

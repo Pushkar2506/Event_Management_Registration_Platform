@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
 function isPastEvent(event, now) {
@@ -49,7 +51,13 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
                   {' · '}{event.mode === 'online' ? 'Online' : 'In person'}
                 </p>
               </div>
-              <div className="event-item-actions" />
+              <div className="event-item-actions">
+                {event.status === 'draft' && (
+                  <Link className="quiet-button" to={`/events/${event.id}/edit`} aria-label={`Edit draft: ${event.title}`}>
+                    Edit draft
+                  </Link>
+                )}
+              </div>
             </li>
           ))}
         </ul>

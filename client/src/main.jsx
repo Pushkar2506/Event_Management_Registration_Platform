@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthPage } from './AuthPage.jsx';
 import { ConnectionStatus } from './ConnectionStatus.jsx';
 import { Dashboard } from './Dashboard.jsx';
+import { EditEventPage, EventEditor } from './events/EventEditor.jsx';
 import { WorkspaceLayout } from './WorkspaceLayout.jsx';
 import { authRequest } from './auth.js';
 import './styles.css';
@@ -66,6 +67,8 @@ function App() {
         />
         <Route element={signedIn ? <WorkspaceLayout onSignedOut={signOut} /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={<Dashboard organization={account.organization} onUnauthorized={signOut} />} />
+          <Route path="/events/new" element={<EventEditor organization={account.organization} onUnauthorized={signOut} />} />
+          <Route path="/events/:id/edit" element={<EditEventPage organization={account.organization} onUnauthorized={signOut} />} />
         </Route>
         <Route path="*" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
       </>
