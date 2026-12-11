@@ -52,6 +52,12 @@ function EventGroup({ headingId, title, events, emptyMessage }) {
                 </p>
               </div>
               <div className="event-item-actions">
+                <Link className="quiet-button" to={`/events/${event.id}/builder`} aria-label={`Landing page builder: ${event.title}`}>
+                  Landing page
+                </Link>
+                <Link className="quiet-button" to={`/events/${event.id}/form`} aria-label={`Registration form builder: ${event.title}`}>
+                  Registration form
+                </Link>
                 {event.status === 'draft' && (
                   <Link className="quiet-button" to={`/events/${event.id}/edit`} aria-label={`Edit draft: ${event.title}`}>
                     Edit draft

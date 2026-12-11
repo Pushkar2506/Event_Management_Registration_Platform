@@ -1,3 +1,5 @@
+import { DynamicRegistrationForm } from '../forms/DynamicRegistrationForm.jsx';
+
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 
 const fontMap = {
@@ -132,7 +134,7 @@ function renderSectionBody(section, event, landingPage) {
   }
 }
 
-export function LandingPageRenderer({ event, landingPage, bannerPreviewUrl, children }) {
+export function LandingPageRenderer({ event, landingPage, formFields = [], bannerPreviewUrl, children }) {
   const theme = landingPage.themeConfig ?? {};
   const fonts = fontMap[theme.fontFamily] ?? fontMap.editorial;
   const heroBanner = bannerPreviewUrl || landingPage.customBannerUrl || event.bannerUrl;
@@ -201,12 +203,11 @@ export function LandingPageRenderer({ event, landingPage, bannerPreviewUrl, chil
 
         <section id="lp-registration" className="lp-section lp-registration-slot" aria-label="Event registration">
           {children ?? (
-            <div className="lp-card">
-              <h2 className="lp-section-title">Registration</h2>
-              <p className="lp-item-desc mt-2">
-                Your dynamic registration form and ticket categories will appear here once configured in Phases 5–6.
-              </p>
-            </div>
+            <DynamicRegistrationForm
+              fields={formFields}
+              previewMode
+              submitLabel="Register for free"
+            />
           )}
         </section>
       </div>

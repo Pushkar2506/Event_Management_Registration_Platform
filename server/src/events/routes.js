@@ -4,6 +4,8 @@ import multer from 'multer';
 import { requireOrganization } from '../auth/sessions.js';
 import { maxImageSize, normalizeImage } from '../images.js';
 import { acceptsSameOrigin } from '../request.js';
+import { createFormFieldsRouter } from '../formFields/routes.js';
+import { createLandingPageRouter } from '../landingPages/routes.js';
 import { normalizeSlug, validateEvent } from './validation.js';
 
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -90,6 +92,9 @@ export function createEventsRouter(database) {
     if (!uuidPattern.test(id)) return notFound(response);
     next();
   });
+
+  router.use('/:id/landing-page', createLandingPageRouter(database));
+  router.use('/:id/form-fields', createFormFieldsRouter(database));
 
   router.get('/', async (_request, response) => {
     const { rows } = await database.query(

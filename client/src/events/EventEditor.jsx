@@ -184,7 +184,13 @@ export function EventEditor({ organization, event, onUnauthorized }) {
     <main className="dashboard-container event-editor">
       <Link className="text-link text-sm" to="/dashboard">Back to dashboard</Link>
       <h1 className="display-title dashboard-title mt-4">{event ? 'Edit event draft' : 'Create an event'}</h1>
-      {event && <p className="field-help mb-5">Event link: /event/{event.slug}</p>}
+      {event && (
+        <div className="flex flex-wrap items-center gap-3 mb-5">
+          <p className="field-help m-0">Event link: /event/{event.slug}</p>
+          <Link className="text-link text-sm" to={`/events/${event.id}/builder`}>Open landing page builder</Link>
+          <Link className="text-link text-sm" to={`/events/${event.id}/form`}>Open form builder</Link>
+        </div>
+      )}
       <div className="event-editor-layout">
         <ol aria-label="Event setup steps" className="event-steps">
           {steps.map(({ title }, index) => (

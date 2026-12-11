@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { maxImageSize, normalizeImage } from '../images.js';
+import { defaultFormFields, serializeFormField } from '../formFields/schema.js';
 import { acceptsSameOrigin } from '../request.js';
 import { buildDefaultLandingPage, validateLandingPage } from './schema.js';
 
@@ -71,9 +72,16 @@ export function createLandingPageRouter(database) {
       [event.id],
     );
 
+    const { rows: fieldRows } = await database.query(
+      `SELECT id, label, field_key, type, required, options, validation_rules, sort_order
+       FROM form_fields WHERE event_id = $1 ORDER BY sort_order ASC, id`,
+      [event.id],
+    );
+
     return response.json({
       event,
       landingPage: pageRow ? serializeLandingPage(pageRow, event.id) : buildDefaultLandingPage(event),
+      formFields: fieldRows.length ? fieldRows.map(serializeFormField) : defaultFormFields(),
     });
   });
 
