@@ -30,10 +30,23 @@ export async function loadTicketSummary(database, eventRow) {
     [eventRow.id],
   );
 
+  const { rows: countRows } = await database.query(
+    `SELECT ticket_category_id, COUNT(*)::int AS booked
+     FROM registrations
+     WHERE event_id = $1
+     GROUP BY ticket_category_id`,
+    [eventRow.id],
+  );
+
+  const countsByCategoryId = {};
+  for (const row of countRows) {
+    if (row.ticket_category_id) countsByCategoryId[row.ticket_category_id] = row.booked;
+  }
+
   const isDefault = categoryRows.length === 0;
   const categories = isDefault ? defaultTicketCategories() : categoryRows.map(serializeTicketCategory);
   const settings = serializeEventTicketSettings(eventRow);
-  const availability = computeTicketAvailability(settings, categories, {});
+  const availability = computeTicketAvailability(settings, categories, countsByCategoryId);
 
   return {
     isDefault,
@@ -97,42 +110,52 @@ export function createTicketsRouter(database) {
         ],
       );
 
-      await client.query('DELETE FROM ticket_categories WHERE event_id = $1', [eventRow.id]);
+      const keepIds = value.categories
+        .map((category) => category.id)
+        .filter((id) => id && uuidPattern.test(id));
 
-      const savedCategories = [];
+      if (keepIds.length) {
+        await client.query(
+          'DELETE FROM ticket_categories WHERE event_id = $1 AND NOT (id = ANY($2::uuid[]))',
+          [eventRow.id, keepIds],
+        );
+      } else {
+        await client.query('DELETE FROM ticket_categories WHERE event_id = $1', [eventRow.id]);
+      }
+
       for (const category of value.categories) {
         const keepId = category.id && uuidPattern.test(category.id) ? category.id : null;
-        const { rows: [saved] } = await client.query(
-          keepId
-            ? `INSERT INTO ticket_categories (id, event_id, name, quantity, sort_order)
-               VALUES ($1, $2, $3, $4, $5)
-               RETURNING id, name, quantity, sort_order`
-            : `INSERT INTO ticket_categories (event_id, name, quantity, sort_order)
-               VALUES ($1, $2, $3, $4)
-               RETURNING id, name, quantity, sort_order`,
-          keepId
-            ? [keepId, eventRow.id, category.name, category.quantity, category.order]
-            : [eventRow.id, category.name, category.quantity, category.order],
+        if (keepId) {
+          const { rows: [updated] } = await client.query(
+            `UPDATE ticket_categories
+             SET name = $3, quantity = $4, sort_order = $5
+             WHERE id = $1 AND event_id = $2
+             RETURNING id`,
+            [keepId, eventRow.id, category.name, category.quantity, category.order],
+          );
+          if (updated) continue;
+        }
+        await client.query(
+          `INSERT INTO ticket_categories (event_id, name, quantity, sort_order)
+           VALUES ($1, $2, $3, $4)`,
+          [eventRow.id, category.name, category.quantity, category.order],
         );
-        savedCategories.push(serializeTicketCategory(saved));
       }
 
       await client.query('COMMIT');
 
-      const settings = serializeEventTicketSettings(updatedEvent);
-      const availability = computeTicketAvailability(settings, savedCategories, {});
-
+      const summary = await loadTicketSummary(database, updatedEvent);
       return response.json({
-        event: settings,
-        isDefault: false,
-        registrationStart: settings.registrationStart,
-        registrationEnd: settings.registrationEnd,
-        maxRegistrations: settings.maxRegistrations,
-        categories: availability.categories,
-        availability,
+        event: serializeEventTicketSettings(updatedEvent),
+        ...summary,
       });
     } catch (failure) {
       await client.query('ROLLBACK');
+      if (failure.code === '23503') {
+        return response.status(409).json({
+          message: 'Cannot remove a ticket category that already has participant registrations.',
+        });
+      }
       throw failure;
     } finally {
       client.release();

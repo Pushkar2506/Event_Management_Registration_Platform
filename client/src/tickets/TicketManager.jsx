@@ -60,6 +60,7 @@ export function TicketManager({ onUnauthorized }) {
   const [registrationStart, setRegistrationStart] = useState('');
   const [registrationEnd, setRegistrationEnd] = useState('');
   const [maxRegistrations, setMaxRegistrations] = useState('');
+  const [totalBooked, setTotalBooked] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -73,6 +74,7 @@ export function TicketManager({ onUnauthorized }) {
         setRegistrationStart(toDateTimeLocal(data.registrationStart));
         setRegistrationEnd(toDateTimeLocal(data.registrationEnd));
         setMaxRegistrations(data.maxRegistrations ? String(data.maxRegistrations) : '');
+        setTotalBooked(data.availability?.totalBooked ?? 0);
       })
       .catch((error) => {
         if (request.signal.aborted) return;
@@ -371,7 +373,7 @@ export function TicketManager({ onUnauthorized }) {
               </article>
               <article className="summary-card">
                 <span className="summary-label">Booked</span>
-                <p className="summary-value">0</p>
+                <p className="summary-value">{totalBooked}</p>
               </article>
             </div>
 
@@ -385,7 +387,7 @@ export function TicketManager({ onUnauthorized }) {
                       <p className="field-help m-0">Free pass</p>
                     </div>
                     <span className="event-status event-status-published">
-                      {Math.max(0, Number(category.quantity) || 0)} seats left
+                      {category.remaining ?? Math.max(0, Number(category.quantity) || 0)} seats left
                     </span>
                   </div>
                 ))}

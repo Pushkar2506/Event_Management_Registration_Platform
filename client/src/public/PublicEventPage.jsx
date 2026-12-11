@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../api.js';
 import { DynamicRegistrationForm } from '../forms/DynamicRegistrationForm.jsx';
 import { LandingPageRenderer } from '../landingPages/LandingPageRenderer.jsx';
@@ -7,9 +7,12 @@ import { WorkspaceBrand } from '../WorkspaceBrand.jsx';
 
 export function PublicEventPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [submitNotice, setSubmitNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [serverErrors, setServerErrors] = useState({});
 
   useEffect(() => {
     const request = new AbortController();
@@ -82,6 +85,38 @@ export function PublicEventPage() {
 
   const { event, landingPage, formFields, ticketSummary } = state;
 
+  async function handleRegister(payload) {
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    setServerErrors({});
+
+    try {
+      const data = await apiRequest(`/api/public/events/${encodeURIComponent(slug)}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      navigate(`/event/${event.slug}/confirmation/${data.registration.registrationCode}`, {
+        state: {
+          registration: data.registration,
+          event: data.event,
+          fields: formFields,
+          emailSent: data.emailSent,
+        },
+      });
+    } catch (failure) {
+      setSubmitError(failure.message);
+      setServerErrors(failure.fields ?? {});
+      if (failure.status === 409) {
+        setAttempt((current) => current + 1);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div>
       {event.status !== 'published' && (
@@ -98,11 +133,13 @@ export function PublicEventPage() {
         formFields={formFields}
         ticketSummary={ticketSummary}
       >
-        {submitNotice && <p className="event-notice mb-4" role="status">{submitNotice}</p>}
+        {submitError && <p className="form-alert mb-4" role="alert">{submitError}</p>}
         <DynamicRegistrationForm
           fields={formFields}
           ticketSummary={ticketSummary}
-          onSubmit={() => setSubmitNotice('Registration form validated! Live submission and confirmation emails are coming in Phase 8.')}
+          pending={submitting}
+          serverErrors={serverErrors}
+          onSubmit={handleRegister}
         />
       </LandingPageRenderer>
 

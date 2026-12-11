@@ -40,14 +40,41 @@ export function createDashboardRouter(database) {
     const events = rows.map(serializeDashboardEvent);
     const activeEvents = events.filter((event) => event.status === 'published').length;
 
+    const { rows: [countRow] } = await database.query(
+      `SELECT COUNT(*)::int AS total
+       FROM registrations r
+       JOIN events e ON e.id = r.event_id
+       WHERE e.organization_id = $1`,
+      [organizationId],
+    );
+
+    const { rows: recentRows } = await database.query(
+      `SELECT r.id, r.registration_code, r.participant_name, r.participant_email,
+              r.ticket_category_name, r.created_at, e.title AS event_title
+       FROM registrations r
+       JOIN events e ON e.id = r.event_id
+       WHERE e.organization_id = $1
+       ORDER BY r.created_at DESC, r.id
+       LIMIT 10`,
+      [organizationId],
+    );
+
     response.json({
       stats: {
         totalEvents: events.length,
         activeEvents,
-        totalRegistrations: 0,
+        totalRegistrations: countRow?.total ?? 0,
       },
       events,
-      recentRegistrations: [],
+      recentRegistrations: recentRows.map((row) => ({
+        id: row.id,
+        registrationCode: row.registration_code,
+        participantName: row.participant_name,
+        participantEmail: row.participant_email,
+        ticketCategory: row.ticket_category_name,
+        eventTitle: row.event_title,
+        createdAt: row.created_at.toISOString(),
+      })),
     });
   });
 
