@@ -51,6 +51,15 @@ Use **Node.js 22.13+** (or **Node.js 24+**) with npm. On Windows PowerShell, use
    npm run build
    ```
 
+## Deploy to Render, Vercel, and Neon
+
+1. **Deploy the API on Render.** Create a Node Web Service from the GitHub repository on branch `main`. Leave the root directory blank. Set the build command to `npm ci --include=dev`, the start command to `npm start --workspace server`, and the health check path to `/api/health/live`. The server uses Render's assigned port and binds to all interfaces automatically on Render.
+2. **Set Render environment variables.** Use the pooled Neon connection string for `DATABASE_URL`. Keep a direct connection string for running migrations against the same database. For a fresh database, run `npm run db:migrate` before testing the deployment and optionally run `npm run db:seed` for the reviewer fixture. Enable the hosted admin panel with `ADMIN_EMAIL`, a custom `ADMIN_PASSWORD` of at least 12 characters, and a separate random `ADMIN_SESSION_SECRET` of at least 32 characters. Share hosted admin credentials privately. [Render environment variables](https://render.com/docs/configure-environment-variables)
+3. **Deploy the frontend on Vercel.** Import the same repository using its root directory. In the Vercel production environment, set `RENDER_API_URL` to the backend origin, for example `https://your-backend.onrender.com`. The [Vercel configuration](vercel.mjs) builds the React workspace into `client/dist`, proxies browser requests under `/api` to Render, and serves the React app for direct page links. [Vercel programmatic configuration](https://vercel.com/docs/project-configuration/vercel-ts)
+4. **Set the frontend origin on Render.** Set `APP_ORIGIN` to the canonical production Vercel URL, for example `https://your-frontend.vercel.app`, with no trailing slash. Redeploy the API and open that Vercel URL when testing account actions. Keep any Neon, SMTP, and admin secrets in Render.
+5. **Configure confirmation email.** For a Mailtrap sandbox on Render Free, use your sandbox's `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS`, with `SMTP_PORT=2525`, `SMTP_SECURE=false`, and a valid `SMTP_FROM` address. [Render SMTP port rules](https://render.com/articles/can-i-send-email-over-smtp-from-render) · [Mailtrap Sandbox SMTP](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration)
+6. **Verify the live flow.** Check `/api/health` on both hosts. Sign in on Vercel and refresh `/dashboard`. In a signed-out browser, open a published event URL directly, register, and confirm the registration appears in the organizer export and the message arrives in Mailtrap.
+
 ---
 
 ## Test Credentials

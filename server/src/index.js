@@ -7,6 +7,8 @@ import { createEventsRouter } from './events/routes.js';
 import { createPublicRouter } from './public/routes.js';
 
 const port = Number(process.env.PORT || 3000);
+const onRender = process.env.RENDER === 'true';
+const host = process.env.HOST || (onRender ? '0.0.0.0' : '127.0.0.1');
 
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error('PORT must be an integer between 1 and 65535.');
@@ -16,6 +18,7 @@ const database = createDatabasePool(process.env.DATABASE_URL);
 const app = express();
 
 app.disable('x-powered-by');
+if (onRender) app.set('trust proxy', 1);
 app.use('/api/admin', createAdminRouter(database));
 app.use('/api/auth', createAuthRouter(database));
 app.use('/api/dashboard', createDashboardRouter(database));
@@ -42,8 +45,8 @@ app.get('/api/health', async (_request, response) => {
   }
 });
 
-const server = app.listen(port, '127.0.0.1', () => {
-  console.log(`API listening on http://127.0.0.1:${port}`);
+const server = app.listen(port, host, () => {
+  console.log(`API listening on ${host}:${port}`);
 });
 
 function shutdown() {

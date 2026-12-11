@@ -6,6 +6,7 @@ import { acceptsSameOrigin } from '../request.js';
 const ADMIN_COOKIE = 'eventflow_admin_session';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const EPHEMERAL_SECRET = randomBytes(32).toString('hex');
+const DEMO_PASSWORD = 'AdminPlatform2026!';
 
 function getAdminSecret() {
   return process.env.ADMIN_SESSION_SECRET || process.env.DATABASE_URL || EPHEMERAL_SECRET;
@@ -14,7 +15,7 @@ function getAdminSecret() {
 function getAdminCredentials() {
   return {
     email: (process.env.ADMIN_EMAIL || 'admin@eventflow.test').trim().toLowerCase(),
-    password: process.env.ADMIN_PASSWORD || 'AdminPlatform2026!',
+    password: process.env.ADMIN_PASSWORD || DEMO_PASSWORD,
   };
 }
 
@@ -57,9 +58,19 @@ function requireAdmin(request, response, next) {
 
 export function createAdminRouter(database) {
   const router = express.Router();
+  const { ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_SESSION_SECRET, NODE_ENV } = process.env;
+  const adminConfigured = NODE_ENV !== 'production' || (
+    ADMIN_EMAIL?.trim()
+    && ADMIN_PASSWORD?.trim().length >= 12
+    && ADMIN_PASSWORD !== DEMO_PASSWORD
+    && ADMIN_SESSION_SECRET?.trim().length >= 32
+  );
 
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
+    if (!adminConfigured) {
+      return response.status(503).json({ message: 'Platform admin access is unavailable.' });
+    }
     next();
   });
 

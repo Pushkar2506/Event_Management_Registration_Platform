@@ -15,7 +15,7 @@ export default [
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    files: ['server/**/*.js', 'client/vite.config.js', 'eslint.config.mjs'],
+    files: ['server/**/*.js', 'client/vite.config.js', 'eslint.config.mjs', 'vercel.mjs'],
     languageOptions: { globals: globals.node },
   },
 ];
