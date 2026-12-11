@@ -1,0 +1,46 @@
+import express from 'express';
+import { createDatabasePool } from './db.js';
+
+const port = Number(process.env.PORT || 3000);
+
+if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+  throw new Error('PORT must be an integer between 1 and 65535.');
+}
+
+const database = createDatabasePool(process.env.DATABASE_URL);
+const app = express();
+
+app.disable('x-powered-by');
+
+app.get('/api/health/live', (_request, response) => {
+  response.json({ status: 'ok' });
+});
+
+app.get('/api/health', async (_request, response) => {
+  response.set('Cache-Control', 'no-store');
+
+  if (!database) {
+    return response.status(503).json({ status: 'degraded', database: 'unconfigured' });
+  }
+
+  try {
+    await database.query('SELECT 1');
+    return response.json({ status: 'ok', database: 'connected' });
+  } catch (error) {
+    console.error('Database health check failed.', error.code ?? error.name);
+    return response.status(503).json({ status: 'degraded', database: 'unavailable' });
+  }
+});
+
+const server = app.listen(port, '127.0.0.1', () => {
+  console.log(`API listening on http://127.0.0.1:${port}`);
+});
+
+function shutdown() {
+  server.close(() => {
+    void database?.end();
+  });
+}
+
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

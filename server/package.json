@@ -1,0 +1,17 @@
+{
+  "name": "@event-platform/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js"
+  },
+  "dependencies": {
+    "express": "^5.2.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "node-pg-migrate": "^9.0.1"
+  }
+}
